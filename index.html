@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>星匣 Demo · 部署验证</title>
+<style>body{margin:0;background:#111;display:flex;justify-content:center;align-items:center;height:100vh}</style>
+</head>
+<body>
+<script src="vendor/phaser.min.js"></script>
+<script>
+class Boot extends Phaser.Scene {
+  create() {
+    this.add.text(40, 36, "星匣 Demo 部署验证 OK\nPhaser " + Phaser.VERSION + " · 渲染器 " + (this.game.renderer.type === Phaser.WEBGL ? "WebGL" : "Canvas"), { fontSize: "18px", color: "#dddddd", lineSpacing: 8 });
+    const box = this.add.rectangle(480, 300, 90, 90, 0x66ccff);
+    this.tweens.add({ targets: box, angle: 360, duration: 2400, repeat: -1 });
+    this.add.text(40, 500, "看到旋转方块 = 引擎/渲染/动画链路全部正常", { fontSize: "14px", color: "#888888" });
+  }
+}
+new Phaser.Game({ type: Phaser.AUTO, width: 960, height: 540, backgroundColor: "#1a1a22", scene: Boot });
+</script>
+</body>
+</html>
