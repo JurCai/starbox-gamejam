@@ -4,13 +4,17 @@
 
 ## 运行
 
-仓库不需要 Node、npm 或构建链。进入此目录后启动 Python 静态服务器。
+仓库不需要 Node、npm 或构建链。**最简单方式：双击 `启动游戏.bat`**（自动起本地服务器并打开浏览器）。
+
+手动方式：进入此目录后启动 Python 静态服务器。
 
 ```powershell
 python -m http.server 8000
 ```
 
 打开 `http://localhost:8000/game.html`。现有 `index.html` 是部署冒烟页，保留用于确认 Phaser 引擎加载正常。
+
+注意：**不要直接双击 `game.html`**（file:// 协议会被浏览器 CORS 拦截 ES modules，页面会给出提示）。
 
 ## 原型操作
 

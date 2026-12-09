@@ -38,6 +38,14 @@
     <div id="debug"></div>
     <div id="help">WASD / 方向键移动 · 1 / 2 / 3 切换 · R 重置 · Esc 返回实验室 · Tab 调试信息</div>
   </main>
+  <script>
+    // file:// 下浏览器会以 CORS 拦截 ES modules，main.js 根本不会执行。
+    // 这里提前给出明确指引，避免永远停在“正在启动引擎…”。
+    if (location.protocol === 'file:') {
+      document.getElementById('status').textContent =
+        '检测到直接双击打开（file://），浏览器会拦截模块加载。请双击仓库里的「启动游戏.bat」，或运行 python -m http.server 8000 后访问 http://localhost:8000/game.html';
+    }
+  </script>
   <script src="vendor/phaser.min.js"></script>
   <script type="module" src="src/main.js"></script>
 </body>
