@@ -126,10 +126,12 @@ export class ScaleScene extends LabScene {
     super.draw();
     const graphics = this.graphics;
     const factor = this.factors[this.block.layer];
+    const parallaxX = (this.cursor.x - this.player.x) * (factor - 1) * 0.08;
+    const parallaxY = (this.cursor.y - this.player.y) * (factor - 1) * 0.08;
     graphics.lineStyle(2, 0x78a5b5, 0.3);
     for (let index = 0; index < 4; index++) {
       const offset = (index + 1) * 12 * factor;
-      graphics.strokeRect(260 - offset, 270 - offset, 180 + offset * 2, 230 + offset * 2);
+      graphics.strokeRect(260 - offset + parallaxX, 270 - offset + parallaxY, 180 + offset * 2, 230 + offset * 2);
     }
     const rect = this.blockRect();
     graphics.fillStyle(0x81b8cd, this.held ? 0.65 : 1).fillRect(rect.x, rect.y, rect.width, rect.height);
