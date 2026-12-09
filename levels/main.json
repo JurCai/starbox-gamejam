@@ -1,0 +1,23 @@
+{
+  "spawn": "A",
+  "nodes": [
+    { "id": "A", "deps": [], "room": { "x": 60, "y": 160, "width": 200, "height": 300 }, "anchor": { "x": 220, "y": 210 }, "story": "片段回到原处，光便沿着尚未闭合的边界游走。" },
+    { "id": "C", "deps": ["B"], "room": { "x": 310, "y": 160, "width": 200, "height": 300 }, "anchor": { "x": 410, "y": 320 }, "story": "这里留下了后来者的痕迹。它曾经等过一束光。" },
+    { "id": "E", "deps": ["C", "D"], "room": { "x": 560, "y": 160, "width": 200, "height": 300 }, "anchor": { "x": 660, "y": 320 }, "story": "两条因果在此相遇，出口仍保持沉默。" },
+    { "id": "B", "deps": ["A"], "room": { "x": 810, "y": 160, "width": 200, "height": 300 }, "anchor": { "x": 990, "y": 210 }, "story": "一段被挪开的路，终于接回了原来的方向。" },
+    { "id": "D", "deps": ["A"], "room": { "x": 1060, "y": 160, "width": 200, "height": 300 }, "anchor": { "x": 1230, "y": 210 }, "story": "第二道缝隙之后，空间才肯承认这条路。" }
+  ],
+  "doors": [
+    { "id": "door-A", "to": "A", "requires": [], "rect": { "x": 130, "y": 460, "width": 60, "height": 40 } },
+    { "id": "door-C", "to": "C", "requires": ["B"], "rect": { "x": 380, "y": 460, "width": 60, "height": 40 } },
+    { "id": "door-E", "to": "E", "requires": ["C", "D"], "rect": { "x": 630, "y": 460, "width": 60, "height": 40 } },
+    { "id": "door-B", "to": "B", "requires": ["A"], "rect": { "x": 880, "y": 460, "width": 60, "height": 40 } },
+    { "id": "door-D", "to": "D", "requires": ["A"], "rect": { "x": 1130, "y": 460, "width": 60, "height": 40 } }
+  ],
+  "corridor": { "x": 40, "y": 500, "width": 1280, "height": 100 },
+  "puzzles": [
+    { "node": "A", "targets": [{ "id": "A-bridge", "x": 60, "y": 310, "width": 200, "height": 60 }], "sources": [{ "x": 60, "y": 380, "width": 200, "height": 60 }] },
+    { "node": "B", "targets": [{ "id": "B-bridge", "x": 810, "y": 310, "width": 200, "height": 60 }], "sources": [{ "x": 810, "y": 380, "width": 200, "height": 60 }] },
+    { "node": "D", "targets": [{ "id": "D-bridge-1", "x": 1060, "y": 350, "width": 200, "height": 40 }, { "id": "D-bridge-2", "x": 1060, "y": 250, "width": 200, "height": 40 }], "sources": [{ "x": 1060, "y": 410, "width": 200, "height": 40 }, { "x": 1060, "y": 300, "width": 200, "height": 40 }] }
+  ]
+}

@@ -1,6 +1,6 @@
-# 错位 · Phase 0 灰盒
+# 错位 · 星匣 GameJam
 
-这是星匣 GameJam 的 **Phase 0 机制灰盒**。它验证 2D 俯视角探索、取景器实体化、缩放错位与拓扑门三个原型，使用程序化几何，没有外部美术或音频素材。
+这是星匣 GameJam 的 2D 俯视角探索解谜项目。默认入口 `index.html` 启动五房间连续世界，围绕取景器实体化与拓扑门展开。Phase 0 的取景器、缩放和拓扑场景仍可从页面顶部进入回归试玩。项目使用程序化几何，没有外部美术或音频素材。
 
 ## 运行
 
@@ -12,17 +12,27 @@
 python -m http.server 8000
 ```
 
-打开 `http://localhost:8000/game.html`。现有 `index.html` 是部署冒烟页，保留用于确认 Phaser 引擎加载正常。
+打开 `http://localhost:8000/` 或 `http://localhost:8000/index.html`。旧链接 `game.html` 会转到新入口。GitHub Pages 的每次 `master` 推送会自动发布仓库静态文件，入口为站点根路径 `index.html`。首次启用需在 GitHub 仓库 Settings → Pages → Build and deployment 中选择 **GitHub Actions**，之后可从 Actions 查看发布状态与公网链接。
 
-注意：**不要直接双击 `game.html`**（file:// 协议会被浏览器 CORS 拦截 ES modules，页面会给出提示）。
+Phaser 引擎单独冒烟页保留在 `tools/engine_smoke.html`。自动化逻辑检查在 `tools/logic_checks.html`。
 
-## 原型操作
+注意：不要直接双击 HTML 文件，浏览器会拦截 `file://` 下的 ES modules。GitHub Pages 和本地 HTTP 服务器均可正常加载。
+
+## 正式世界操作
+
+- WASD / 方向键移动，靠近图形锚点按 E 激活。
+- 按 F 取景，拖拽框住完整青绿色片段，松手后移动半透明照片并点击裂隙放置。A、B 各修复一处，D 需要连续修复两处。
+- 门上不同形状与颜色的刻印对应依赖，暗点表示尚未满足的条件。
+- R 重置当前房间的照片谜题，已激活锚点保留。顶部“新游戏”清空进度，“继续世界”读取最近检查点。
+- Tab 显示或隐藏 FPS 调试信息。点击“导出试玩记录”下载 JSON，再交给 `tools/playtest_report.py` 汇总核心指标。
+
+## Phase 0 回归原型
 
 - **1 取景器实体化**：按 F 取景，拖拽框选青绿色表面并松手，移动半透明照片后点击放置。实体表面成为可通行桥，走到右侧终点。
 - **2 缩放错位**：靠近蓝色方块，按住左键抓取，滚轮切换 0.5 / 1 / 2 倍深度，松手定格。缩小穿过窄缝，放大铺过沟壑并走到终点。
 - **3 拓扑门**：靠近房间中央的锚点按 E 激活。依赖未满足时锁门只显示暗点，按 R 重置。空间布局是 A、C、E、B、D，依赖顺序由关卡 JSON 决定。
 
-WASD / 方向键移动，1 / 2 / 3 切换原型，R 重置，Esc 返回实验室，Tab 切换调试信息。速度为每秒 240 世界像素，斜向输入归一化。
+灰盒场景可用顶部按钮切换，也支持 1 / 2 / 3，Esc 返回实验室菜单。Tab 显示或隐藏调试信息。速度为每秒 240 世界像素，斜向输入归一化。
 
 拓扑门的五个房间通过下方共享走廊相连，从左到右为 A、C、E、B、D。进入门、房间和锚点的坐标在关卡 JSON 中定义，关闭的门具有实际碰撞。锚点激活距离为 58px。
 
@@ -30,18 +40,24 @@ WASD / 方向键移动，1 / 2 / 3 切换原型，R 重置，Esc 返回实验室
 
 取景框最大为 360×260px，只有青绿色表面进入照片。放置新照片会替换上次的实体表面，玩家脚下的支撑会进行安全校验。
 
-## DAG 校验
+## 关卡与试玩数据校验
 
 ```powershell
-python tools/validate_dag.py levels/graybox.json
+python tools/validate_dag.py levels/main.json
 python tools/validate_dag.py levels/_test_cycle.json
 ```
 
 第一条应报告 3 个合法拓扑序，第二条应以非零退出码报告环。
 
+导出日志后运行：
+
+```powershell
+python tools/playtest_report.py starbox-playtest.json
+```
+
 校验脚本也接受多个 JSON 路径。无参数时遍历 `levels/*.json`，其中包含故意构造的失败样例。关卡沿依赖边从 spawn 检查可达性，并枚举符合房间入口门约束的激活序，检查所有合法前缀均能继续推进。`doors[].to` 指定入口所通往的房间，省略时使用门 ID 作为房间 ID。
 
-打开 `http://localhost:8000/tools/logic_checks.html` 可复现 22 项逻辑检查。该页调用实际场景代码，绘制接口使用桩对象，覆盖三种原型的可解路径与边界碰撞。画面、引擎场景生命周期、实际键鼠输入与性能需在游戏入口验证。
+打开 `http://localhost:8000/tools/logic_checks.html` 可运行灰盒与正式世界逻辑检查。该页调用实际场景代码，绘制接口使用桩对象，覆盖取景器、缩放、拓扑路径及正式世界的照片裂隙、门控与检查点。画面、引擎场景生命周期、实际键鼠输入与性能仍需在游戏入口验证。
 
 ## 当前已知问题
 

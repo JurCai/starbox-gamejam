@@ -1,22 +1,54 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
-<meta charset="utf-8">
-<title>星匣 Demo · 部署验证</title>
-<style>body{margin:0;background:#111;display:flex;justify-content:center;align-items:center;height:100vh}</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="错位：一款以取景器实体化与拓扑探索为核心的 2D Web 解谜游戏。">
+  <title>错位 · 星匣 GameJam</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #10151b; color: #e1e8ee; font: 15px system-ui, sans-serif; }
+    main { max-width: 1280px; margin: auto; padding: 16px 24px; }
+    header, nav { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    header { justify-content: space-between; margin-bottom: 12px; }
+    h1 { font-size: 21px; margin: 0; font-weight: 600; }
+    button { color: inherit; background: #25323f; border: 1px solid #526576; padding: 9px 12px; cursor: pointer; border-radius: 4px; }
+    button[aria-pressed="true"] { background: #31564d; border-color: #a0e0c1; }
+    button:focus-visible { outline: 2px solid #e9c776; }
+    #instructions { min-height: 44px; color: #c2ced8; line-height: 1.6; margin: 10px 0; }
+    #game { width: 100%; aspect-ratio: 16 / 9; }
+    canvas { display: block; touch-action: none; }
+    #status { min-height: 24px; margin-top: 10px; color: #b8e7cc; }
+    #debug { white-space: pre-wrap; font: 13px monospace; color: #aabdc9; padding: 8px 0; min-height: 32px; }
+    #help { color: #91a3b1; font-size: 13px; }
+  </style>
 </head>
 <body>
-<script src="vendor/phaser.min.js"></script>
-<script>
-class Boot extends Phaser.Scene {
-  create() {
-    this.add.text(40, 36, "星匣 Demo 部署验证 OK\nPhaser " + Phaser.VERSION + " · 渲染器 " + (this.game.renderer.type === Phaser.WEBGL ? "WebGL" : "Canvas"), { fontSize: "18px", color: "#dddddd", lineSpacing: 8 });
-    const box = this.add.rectangle(480, 300, 90, 90, 0x66ccff);
-    this.tweens.add({ targets: box, angle: 360, duration: 2400, repeat: -1 });
-    this.add.text(40, 500, "看到旋转方块 = 引擎/渲染/动画链路全部正常", { fontSize: "14px", color: "#888888" });
-  }
-}
-new Phaser.Game({ type: Phaser.AUTO, width: 960, height: 540, backgroundColor: "#1a1a22", scene: Boot });
-</script>
+  <main>
+    <header>
+      <h1>错位 · 星匣 GameJam</h1>
+      <nav aria-label="游戏场景">
+        <button data-scene="World" aria-pressed="true">继续世界</button>
+        <button data-action="new-game">新游戏</button>
+        <button data-action="export-log">导出试玩记录</button>
+        <button data-scene="Photo" aria-pressed="false">灰盒 A</button>
+        <button data-scene="Scale" aria-pressed="false">灰盒 B</button>
+        <button data-scene="Topology" aria-pressed="false">灰盒拓扑</button>
+      </nav>
+    </header>
+    <p id="instructions">正在进入错位世界…</p>
+    <div id="game" aria-label="俯视角解谜游戏"></div>
+    <div id="status" role="status" aria-live="polite">正在启动引擎…</div>
+    <div id="debug"></div>
+    <div id="help">WASD / 方向键移动 · F 取景 · 鼠标拖拽截图并点击放置 · E 激活锚点 · R 重置本房间 · Esc 菜单 · Tab 调试</div>
+  </main>
+  <script>
+    if (location.protocol === 'file:') {
+      document.getElementById('status').textContent =
+        '请通过本地 HTTP 服务器或 GitHub Pages 访问此页面，浏览器会阻止 file:// 下的模块加载。';
+    }
+  </script>
+  <script src="vendor/phaser.min.js"></script>
+  <script type="module" src="src/main.js"></script>
 </body>
 </html>

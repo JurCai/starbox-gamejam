@@ -12,6 +12,7 @@ export class LabScene extends Phaser.Scene {
     this.surfaces = [];
     this.completed = false;
     this.freezeMovement = false;
+    this.focused = !document.hidden;
     this.debugVisible = this.registry.get('debugVisible') ?? true;
     this.graphics = this.add.graphics();
     this.player = this.add.rectangle(160, 400, 24, 24, 0xf2ce79).setDepth(20);
@@ -20,8 +21,29 @@ export class LabScene extends Phaser.Scene {
     this.keys = this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,R,E,F,TAB,ESC,ONE,TWO,THREE');
     this.input.keyboard.addCapture(['SPACE', 'UP', 'DOWN', 'LEFT', 'RIGHT', 'TAB']);
     this.input.on('pointerdown', () => document.activeElement?.blur());
+    this.handleWindowBlur = () => {
+      this.focused = false;
+      this.input.keyboard.resetKeys();
+      if (this.mode === 'selecting') {
+        this.mode = 'framing';
+        this.setStatus('窗口失焦，取景框已取消。');
+      }
+    };
+    this.handleWindowFocus = () => { this.focused = !document.hidden; };
+    this.handleVisibilityChange = () => {
+      this.focused = !document.hidden;
+      if (!this.focused) this.input.keyboard.resetKeys();
+    };
+    window.addEventListener('blur', this.handleWindowBlur);
+    window.addEventListener('focus', this.handleWindowFocus);
+    document.addEventListener('visibilitychange', this.handleVisibilityChange);
     this.game.canvas.addEventListener('contextmenu', this.preventMenu = event => event.preventDefault());
-    this.events.once('shutdown', () => this.game.canvas.removeEventListener('contextmenu', this.preventMenu));
+    this.events.once('shutdown', () => {
+      this.game.canvas.removeEventListener('contextmenu', this.preventMenu);
+      window.removeEventListener('blur', this.handleWindowBlur);
+      window.removeEventListener('focus', this.handleWindowFocus);
+      document.removeEventListener('visibilitychange', this.handleVisibilityChange);
+    });
     this.setup();
     document.querySelectorAll('[data-scene]').forEach(button => {
       button.setAttribute('aria-pressed', String(button.dataset.scene === this.scene.key));
@@ -63,12 +85,13 @@ export class LabScene extends Phaser.Scene {
   }
 
   update(time, delta) {
+    if (!this.focused) return;
     const justDown = Phaser.Input.Keyboard.JustDown;
     for (const [key, scene] of [['ONE', 'Photo'], ['TWO', 'Scale'], ['THREE', 'Topology']]) {
       if (justDown(this.keys[key])) { this.scene.start(scene); return; }
     }
     if (justDown(this.keys.ESC)) { this.scene.start('Menu'); return; }
-    if (justDown(this.keys.R)) { this.scene.restart(); return; }
+    if (justDown(this.keys.R)) { this.reset(); return; }
     if (justDown(this.keys.TAB)) {
       this.debugVisible = !this.debugVisible;
       this.registry.set('debugVisible', this.debugVisible);
@@ -89,6 +112,8 @@ export class LabScene extends Phaser.Scene {
   }
 
   tick() {}
+
+  reset() { this.scene.restart(); }
 
   mechanismState() { return this.status; }
 
