@@ -2,10 +2,11 @@ import { coveredBy, footprint } from '../src/core/geometry.js';
 import { PhotoScene } from '../src/scenes/PhotoScene.js';
 import { ScaleScene } from '../src/scenes/ScaleScene.js';
 import { TopologyScene } from '../src/scenes/TopologyScene.js';
+import { WorldScene } from '../src/scenes/WorldScene.js';
 
 function drawable(x = 0, y = 0) {
   const object = { x, y };
-  for (const method of ['setDepth', 'setOrigin', 'setAlpha', 'setVisible', 'draw', 'render',
+  for (const method of ['setDepth', 'setOrigin', 'setAlpha', 'setVisible', 'setScrollFactor', 'setFontSize', 'draw', 'render',
     'fillStyle', 'lineStyle', 'fillRect', 'strokeRect', 'fillCircle', 'strokeCircle', 'lineBetween', 'clear']) {
     object[method] = () => object;
   }
@@ -120,5 +121,104 @@ export function runLogicChecks(level) {
   locked.movePlayer(250, 0);
   locked.movePlayer(0, -230);
   check('非法探索被门挡住且无法远程激活', locked.player.y >= 492 && !locked.activateNearby());
+  return passed;
+}
+
+function makeWorldScene(level, saved = null) {
+  const scene = new WorldScene();
+  scene.world = { width: 1400, height: 800 };
+  scene.floors = [];
+  scene.walls = [];
+  scene.surfaces = [];
+  scene.completed = false;
+  scene.player = drawable(160, 478);
+  scene.label = () => drawable();
+  scene.input = { on() {} };
+  scene.events = { once() {} };
+  scene.add = {
+    circle: (x, y) => drawable(x, y),
+    text: (x, y) => drawable(x, y),
+    rectangle: (x, y) => drawable(x, y),
+    renderTexture: () => drawable(),
+  };
+  scene.make = { graphics: () => drawable() };
+  scene.tweens = { add() {}, chain() {} };
+  scene.time = { delayedCall() {} };
+  scene.cache = { json: { get: () => level } };
+  scene.setStatus = text => { scene.status = text; };
+  scene.setInstructions = () => {};
+  scene.testSave = saved;
+  scene.loadSave = function () {
+    if (!this.testSave) { this.saveLoaded = false; return; }
+    this.activatedOrder = [...this.testSave.activated];
+    this.activatedOrder.forEach(id => { this.nodeById.get(id).active = true; });
+    this.placedTargets = new Set(this.testSave.placed);
+    this.player.setPosition(this.testSave.player.x, this.testSave.player.y);
+    this.saveLoaded = true;
+  };
+  scene.saveCheckpoint = function () {
+    this.testSave = { activated: [...this.activatedOrder], placed: [...this.placedTargets],
+      player: { x: this.player.x, y: this.player.y } };
+  };
+  scene.persistLog = () => {};
+  scene.setup();
+  return scene;
+}
+
+function placeWorldPhoto(scene, source, target) {
+  scene.mode = 'framing';
+  scene.pointerDown({ x: source.x, y: source.y });
+  scene.pointerUp({ x: source.x + source.width, y: source.y + source.height });
+  return scene.mode === 'preview' && scene.placePhoto({ x: target.x + target.width / 2, y: target.y + target.height / 2 });
+}
+
+export function runWorldLogicChecks(level) {
+  const passed = [];
+  function check(name, condition) {
+    if (!condition) throw new Error(`${name}，此前通过 ${passed.length} 项`);
+    passed.push(name);
+  }
+
+  check('正式世界按 A、C、E、B、D 空间顺序组织', level.nodes.map(node => node.id).join('') === 'ACEBD');
+  check('A/B 各一处照片裂隙，D 两段且 C/E 无独立照片题',
+    level.puzzles.map(puzzle => `${puzzle.node}:${puzzle.targets.length}`).join(',') === 'A:1,B:1,D:2');
+  const scene = makeWorldScene(level);
+  check('A 初始裂隙阻断到锚点的路径', !scene.walkable(160, 300));
+  const puzzleA = scene.puzzles.get('A');
+  check('A 的取景照片可修复第一道裂隙', placeWorldPhoto(scene, puzzleA.sources[0], puzzleA.targets[0]));
+  scene.player.setPosition(scene.nodeById.get('A').anchor.x, scene.nodeById.get('A').anchor.y);
+  check('A 激活后 B/D 门开放而 C/E 仍锁定', scene.activateNearby() && scene.openDoor(scene.doors.find(door => door.to === 'B')) &&
+    !scene.openDoor(scene.doors.find(door => door.to === 'C')));
+  const invalid = makeWorldScene(level);
+  invalid.nodeById.get('A').active = true;
+  invalid.activatedOrder.push('A');
+  invalid.player.setPosition(invalid.nodeById.get('C').anchor.x, invalid.nodeById.get('C').anchor.y);
+  check('未满足 B 时 C 锚点被拒绝并记录非法尝试', !invalid.activateNearby() && invalid.invalidAttempts === 1);
+  const resumed = makeWorldScene(level, scene.testSave);
+  check('检查点往返保留照片实体与激活锚点', resumed.nodeById.get('A').active && resumed.placedTargets.has('A-bridge'));
+
+  const branch = makeWorldScene(level);
+  branch.activatedOrder = ['A'];
+  branch.nodeById.get('A').active = true;
+  branch.syncWalls();
+  const puzzleD = branch.puzzles.get('D');
+  // 取景按“玩家当前房间”取源表面（与实机一致），故放置前须先站进 D 房对应源表面带。
+  const standOn = (scene, surface) => scene.player.setPosition(surface.x + surface.width / 2, surface.y + surface.height / 2);
+  standOn(branch, puzzleD.sources[0]);
+  check('D 第一道照片裂隙可修复', placeWorldPhoto(branch, puzzleD.sources[0], puzzleD.targets[0]));
+  standOn(branch, puzzleD.sources[1]);
+  check('D 第二道照片裂隙修复后无剩余', placeWorldPhoto(branch, puzzleD.sources[1], puzzleD.targets[1]) &&
+    branch.unmetTargets('D').length === 0);
+  branch.player.setPosition(branch.nodeById.get('D').anchor.x, branch.nodeById.get('D').anchor.y);
+  check('D 完成两段照片后允许激活', branch.activateNearby());
+
+  const final = makeWorldScene(level);
+  for (const id of ['A', 'B', 'D', 'C']) {
+    final.nodeById.get(id).active = true;
+    final.activatedOrder.push(id);
+  }
+  final.player.setPosition(final.nodeById.get('E').anchor.x, final.nodeById.get('E').anchor.y);
+  check('E 只有 C 与 D 均激活后才能完成汇合', final.activateNearby() && final.completed);
+
   return passed;
 }
