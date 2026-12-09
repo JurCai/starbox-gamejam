@@ -11,7 +11,9 @@ class Boot extends Phaser.Scene {
       document.getElementById('status').textContent = '关卡加载失败。请使用本地 HTTP 服务器打开 game.html。';
     });
   }
-  create() { this.scene.start('Menu'); }
+  create() {
+    if (this.cache.json.exists('graybox')) this.scene.start('Menu');
+  }
 }
 
 const game = new Phaser.Game({
@@ -35,5 +37,3 @@ const game = new Phaser.Game({
   },
 });
 
-// The verification page uses the same scene instances as interactive play.
-window.graybox = game;

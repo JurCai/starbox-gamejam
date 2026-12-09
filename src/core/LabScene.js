@@ -11,6 +11,7 @@ export class LabScene extends Phaser.Scene {
     this.walls = [];
     this.surfaces = [];
     this.completed = false;
+    this.freezeMovement = false;
     this.debugVisible = this.registry.get('debugVisible') ?? true;
     this.graphics = this.add.graphics();
     this.player = this.add.rectangle(160, 400, 24, 24, 0xf2ce79).setDepth(20);
