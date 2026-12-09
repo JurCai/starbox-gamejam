@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>灰盒逻辑自检</title>
+<style>body { background: #10151b; color: #e1e8ee; font: 16px/1.7 system-ui; padding: 24px; } pre { white-space: pre-wrap; }</style>
+<h1>灰盒逻辑自检</h1>
+<p>校验实际场景代码的碰撞、激活和过关状态。绘制接口使用桩对象，画面与性能请在游戏入口实测。</p>
+<pre id="result">正在检查…</pre>
+<script src="../vendor/phaser.min.js"></script>
+<script type="module">
+  import { runLogicChecks } from './logic_checks.js';
+  try {
+    const level = await fetch('../levels/graybox.json').then(response => response.json());
+    const checks = runLogicChecks(level);
+    document.getElementById('result').textContent = `${checks.length} 项通过\n\n` + checks.map(name => `[PASS] ${name}`).join('\n');
+  } catch (error) {
+    document.getElementById('result').textContent = `[FAIL] ${error.stack}`;
+  }
+</script>
+</html>
