@@ -81,7 +81,8 @@ export class PhotoScene extends LabScene {
     graphic.lineStyle(2, 0xd5f5de).strokeRect(surface.x + 2, surface.y + 2, width - 4, height - 4);
     this.photo?.texture.destroy();
     const texture = this.add.renderTexture(0, 0, Math.ceil(frame.width), Math.ceil(frame.height)).setOrigin(0).setDepth(5);
-    texture.draw(graphic);
+    // Phaser 4 queues draws. Flush while the source graphics still exists.
+    texture.draw(graphic).render();
     graphic.destroy();
     this.photo = { texture, width: frame.width, height: frame.height, surface };
     this.cursor = point;
