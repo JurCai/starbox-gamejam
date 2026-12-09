@@ -1,0 +1,8 @@
+{
+  "nodes": [
+    { "id": "A", "deps": ["B"] },
+    { "id": "B", "deps": ["A"] }
+  ],
+  "doors": [],
+  "spawn": "A"
+}
