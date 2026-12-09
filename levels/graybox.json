@@ -1,0 +1,18 @@
+{
+  "nodes": [
+    { "id": "A", "deps": [], "room": { "x": 60, "y": 160, "width": 200, "height": 300 }, "anchor": { "x": 160, "y": 320 } },
+    { "id": "B", "deps": ["A"], "room": { "x": 810, "y": 160, "width": 200, "height": 300 }, "anchor": { "x": 910, "y": 320 } },
+    { "id": "C", "deps": ["B"], "room": { "x": 310, "y": 160, "width": 200, "height": 300 }, "anchor": { "x": 410, "y": 320 } },
+    { "id": "D", "deps": ["A"], "room": { "x": 1060, "y": 160, "width": 200, "height": 300 }, "anchor": { "x": 1160, "y": 320 } },
+    { "id": "E", "deps": ["C", "D"], "room": { "x": 560, "y": 160, "width": 200, "height": 300 }, "anchor": { "x": 660, "y": 320 } }
+  ],
+  "doors": [
+    { "id": "door-A", "to": "A", "requires": [], "rect": { "x": 130, "y": 460, "width": 60, "height": 20 } },
+    { "id": "door-B", "to": "B", "requires": ["A"], "rect": { "x": 880, "y": 460, "width": 60, "height": 20 } },
+    { "id": "door-C", "to": "C", "requires": ["B"], "rect": { "x": 380, "y": 460, "width": 60, "height": 20 } },
+    { "id": "door-D", "to": "D", "requires": ["A"], "rect": { "x": 1130, "y": 460, "width": 60, "height": 20 } },
+    { "id": "door-E", "to": "E", "requires": ["C", "D"], "rect": { "x": 630, "y": 460, "width": 60, "height": 20 } }
+  ],
+  "corridor": { "x": 40, "y": 500, "width": 1280, "height": 100 },
+  "spawn": "A"
+}

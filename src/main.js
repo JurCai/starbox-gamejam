@@ -5,6 +5,12 @@ import { TopologyScene } from './scenes/TopologyScene.js';
 
 class Boot extends Phaser.Scene {
   constructor() { super('Boot'); }
+  preload() {
+    this.load.json('graybox', 'levels/graybox.json');
+    this.load.on('loaderror', () => {
+      document.getElementById('status').textContent = '关卡加载失败。请使用本地 HTTP 服务器打开 game.html。';
+    });
+  }
   create() { this.scene.start('Menu'); }
 }
 
