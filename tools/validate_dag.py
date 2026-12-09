@@ -48,7 +48,7 @@ def validate(data: object) -> dict:
         # Minimal handoff files may use a node ID as the gate ID. Explicit `to`
         # associates a gate with its room when the door has an independent ID.
         target = door.get("to", door["id"])
-        if target not in known:
+        if not isinstance(target, str) or target not in known:
             raise InvalidLevel(f"门 {door['id']} 需要有效的 to 房间引用")
         gates[target].update(required)
 
