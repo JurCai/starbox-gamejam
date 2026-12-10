@@ -6,22 +6,36 @@ import { drawWorld, drawWorldFeedback } from '../art/worldArt.js';
 import { sound } from '../core/sound.js';
 import { showReplay, hideReplay } from '../art/replay.js';
 import { artImage } from '../art/assets.js';
+import { normalizeLevel } from '../world/LevelLoader.js';
+import { WorldState } from '../world/WorldState.js';
+import { CollisionWorld } from '../world/CollisionWorld.js';
+import { SaveStore } from '../world/SaveStore.js';
+import { requirementsMet } from '../world/Requirements.js';
+import { recordEvent, runSnapshot, runFields } from '../world/PlaytestRecorder.js';
+import { updateTutorial } from '../ui/Tutorial.js';
 
-const SAVE_KEY = 'starbox-world-save';
+
 
 
 export class WorldScene extends LabScene {
   constructor() { super('World'); }
 
   setup() {
-    const level = this.cache.json.get('main-level');
-    this.nodes = level.nodes.map(node => ({ ...node, active: false }));
-    this.nodeById = new Map(this.nodes.map(node => [node.id, node]));
+    this.level = normalizeLevel(this.cache.json.get('main-level'));
+    const level = this.level;
+    this.world = level.world;
+    this.cameras?.main.setBounds(0, 0, this.world.width, this.world.height);
+    this.state = new WorldState(level);
+    for (const key of ['nodes', 'nodeById', 'targetById', 'placedTargets', 'activatedOrder']) {
+      Object.defineProperty(this, key, { configurable: true, get: () => this.state[key], set: value => { this.state[key] = value; } });
+    }
+    this.geometry = new CollisionWorld(level, this.state);
+    this.store = new SaveStore(level, globalThis.localStorage);
     this.doors = level.doors;
-    this.corridor = level.corridor;
-    this.puzzles = new Map(level.puzzles.map(puzzle => [puzzle.node, puzzle]));
-    this.placedTargets = new Set();
-    this.activatedOrder = [];
+    this.corridor = level.corridors[0];
+    this.puzzles = new Map(level.nodes.map(node => [node.id, { node: node.id,
+      sources: level.sources.filter(source => source.room === node.room).map(source => ({ ...source.rect })),
+      targets: level.targets.filter(target => node.requiredTargets.includes(target.id)).map(target => ({ ...target.rect, id: target.id })) }]));
     this.eventsLog = [];
     this.invalidAttempts = 0;
     this.firstImpactMs = null;
@@ -48,31 +62,21 @@ export class WorldScene extends LabScene {
     this.lastCheckpointAt = 0;
     this.rejection = null;
 
-    this.floors = [this.corridor];
-    for (const node of this.nodes) {
-      const room = node.room;
-      this.floors.push(room, { x: room.x + room.width / 2 - 30, y: room.y + room.height, width: 60,
-        height: this.corridor.y - room.y - room.height });
-      this.label(room.x + 12, room.y + 12, node.id, cssColor(palette.text)).setFontSize(19);
-      this.label(room.x + 12, room.y + 45, node.story, cssColor(palette.muted))
-        .setFontSize(12).setWordWrapWidth(176);
-    }
-    this.targetById = new Map();
-    for (const puzzle of this.puzzles.values()) {
-      for (const target of puzzle.targets) this.targetById.set(target.id, { ...target, node: puzzle.node });
+    this.floors = level.floors;
+    for (const room of level.rooms) {
+      this.label(room.rect.x + 12, room.rect.y + 12, room.id, cssColor(palette.text)).setFontSize(19);
+      this.label(room.rect.x + 12, room.rect.y + 45, room.story.join(' '), cssColor(palette.muted))
+        .setFontSize(12).setWordWrapWidth(room.rect.width - 24);
     }
     this.gapTargets = [...this.targetById.values()];
     this.loadSave();
-    if (!this.saveLoaded) {
-      const spawn = this.nodeById.get(level.spawn);
-      this.player.setPosition(spawn.room.x + spawn.room.width / 2, this.corridor.y - 22);
-    }
+    if (!this.saveLoaded) this.player.setPosition(level.spawn.x, level.spawn.y);
     this.syncWalls();
     this.player.setFillStyle?.(palette.player);
-    this.corridorHud = this.label(42, 620, '共享走廊   A · C · E · B · D', cssColor(palette.muted)).setScrollFactor(0);
+    this.corridorHud = this.label(42, 620, '共享走廊   ' + level.rooms.map(room => room.id).join(' · '), cssColor(palette.muted)).setScrollFactor(0);
     this.setScreenshotMode(this.screenshotMode);
-    this.setInstructions('从 A 开始。走近锚点按 E 激活；F 取景，拖拽框住青绿色片段，松手后把半透明照片放到对应裂隙。');
-    this.setStatus(this.saveLoaded ? '已恢复上次的世界检查点。' : '世界尚未闭合。先找到 A 房的锚点。');
+    this.setInstructions(`从 ${level.spawn.room} 开始。走近锚点按 E 激活；F 取景，拖拽框住青绿色片段，松手后把半透明照片放到对应裂隙。`);
+    this.setStatus(this.saveLoaded ? '已恢复上次的世界检查点。' : `世界尚未闭合。先找到 ${level.spawn.room} 房的锚点。`);
     if (this.completed) {
       this.setInstructions('探索完成。点击“导出试玩记录”保存本局数据，或“新游戏”重新开始。');
       this.showCompletionOverlay();
@@ -100,11 +104,11 @@ export class WorldScene extends LabScene {
 
   worldPoint(pointer) {
     const point = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
-    return { x: Phaser.Math.Clamp(point.x, 32, 1368), y: Phaser.Math.Clamp(point.y, 32, 768) };
+    return { x: Phaser.Math.Clamp(point.x, 0, this.world.width), y: Phaser.Math.Clamp(point.y, 0, this.world.height) };
   }
 
   openDoor(door) {
-    return door.requires.every(id => this.nodeById.get(id).active);
+    return this.geometry.open(door);
   }
 
   // Observe the same <=6px collision probes used by LabScene; blocked players
@@ -147,10 +151,7 @@ export class WorldScene extends LabScene {
   }
 
   syncWalls() {
-    const closedDoors = this.doors.filter(door => !this.openDoor(door)).map(door => door.rect);
-    const openGaps = this.gapTargets.filter(target => this.placedTargets.has(target.id));
-    this.walls = [...closedDoors, ...this.gapTargets.filter(target => !this.placedTargets.has(target.id))];
-    this.surfaces = openGaps;
+    Object.assign(this, this.geometry.snapshot());
     this.worldDirty = true;
   }
 
@@ -162,14 +163,11 @@ export class WorldScene extends LabScene {
   }
 
   currentNode() {
-    return this.nodes.find(node => contains(node.room, this.player.x, this.player.y)) ??
-      this.nodes.find(node => Math.abs(this.player.x - node.anchor.x) < 90 && this.player.y < this.corridor.y) ?? null;
+    const room = this.geometry.roomAt(this.player);
+    return this.nodes.find(node => node.roomId === room?.id) ?? null;
   }
 
-  unmetTargets(nodeId) {
-    const puzzle = this.puzzles.get(nodeId);
-    return puzzle ? puzzle.targets.filter(target => !this.placedTargets.has(target.id)) : [];
-  }
+  unmetTargets(nodeId) { return this.state.unmet(nodeId); }
 
   pointerDown(point) {
     this.cursor = point;
@@ -257,16 +255,14 @@ export class WorldScene extends LabScene {
       this.feedback('锚点没有回应。沿走廊观察门上的刻印与暗点。', 'reject', node.anchor);
       return false;
     }
-    node.active = true;
+    this.state.activate(node.id);
     sound.play('activate');
-    if (node.id === 'A') this.tutorialProgress = 5;
-    this.activatedOrder.push(node.id);
     this.log('anchor-activated', { node: node.id, order: [...this.activatedOrder] });
     this.syncWalls();
     this.showCausalPulse(node);
     this.setStatus(`${node.id} 房锚点已响应，光沿新开启的因果边流向远处。`);
-    if ((node.id === 'B' || node.id === 'D') && !this.footprintReordered) this.showFootprintReorder();
-    if (node.id === 'E') this.completeWorld();
+    this.triggerBeats('activation', node.roomId, node.id);
+    if (this.state.completed) this.completeWorld();
     this.saveCheckpoint();
     return true;
   }
@@ -302,7 +298,7 @@ export class WorldScene extends LabScene {
     this.completed = true;
     this.completedAt = Date.now();
     this.log('world-completed', { durationMs: this.elapsedMs });
-    this.setStatus('五个锚点重新连成两条序列。错位的片段，终于接回了世界。');
+    this.setStatus(this.level.completionText);
     this.setInstructions('探索完成。点击“导出试玩记录”保存本局数据，或“新游戏”重新开始。');
     this.showCompletionOverlay();
   }
@@ -352,66 +348,44 @@ export class WorldScene extends LabScene {
     return true;
   }
 
-  updateTutorial() {
-    const tutorial = globalThis.document?.getElementById('tutorial');
-    if (!tutorial) return;
-    const a = this.nodeById.get('A');
-    if (this.currentNode()?.id === 'A') this.tutorialProgress = Math.max(this.tutorialProgress, 1);
-    if (this.placedTargets.has('A-bridge')) this.tutorialProgress = Math.max(this.tutorialProgress, 4);
-    if (a.active) this.tutorialProgress = 5;
-    if (this.lastTutorialProgress === this.tutorialProgress) return;
-    this.lastTutorialProgress = this.tutorialProgress;
-    tutorial.hidden = a.active;
-    [...tutorial.children].forEach((step, index) => {
-      step.dataset.state = index < this.tutorialProgress ? 'done' : index === this.tutorialProgress ? 'current' : 'pending';
-    });
+  updateTutorial() { updateTutorial(this); }
+
+  triggerBeats(event, room, anchor) {
+    this.beatsShown ??= new Set();
+    for (const beat of this.level.beats ?? []) {
+      if (this.beatsShown.has(beat.id) || beat.event !== event || (beat.room && beat.room !== room)) continue;
+      if (beat.anchors && !beat.anchors.includes(anchor)) continue;
+      if (beat.anyAnchors && !beat.anyAnchors.some(id => this.nodeById.get(id)?.active)) continue;
+      if (!requirementsMet(beat.when, this.state)) continue;
+      this.beatsShown.add(beat.id);
+      if (beat.effect === 'footprints') this.showFootprintReorder();
+      if (beat.text) this.setStatus(beat.text);
+    }
   }
 
   log(type, data = {}) {
-    const entry = { type, timestamp: Date.now(), elapsedMs: this.elapsedMs, ...data };
-    this.eventsLog.push(entry);
+    this.eventsLog.push(recordEvent(this, type, data));
     this.persistLog();
   }
-
-  persistLog() {
-    const history = JSON.parse(localStorage.getItem('starbox-playtest-history') || '[]');
-    const run = { startedAt: this.startedAt, activatedOrder: [...this.activatedOrder], invalidAttempts: this.invalidAttempts,
-      firstImpactMs: this.firstImpactMs, firstImpactKind: this.firstImpactKind,
-      elapsedMs: this.elapsedMs, completedAt: this.completedAt, events: this.eventsLog };
-    const existing = history.findIndex(item => item.startedAt === this.startedAt);
-    if (existing < 0) history.push(run); else history[existing] = run;
-    localStorage.setItem('starbox-playtest-history', JSON.stringify(history.slice(-30)));
-  }
-
+  persistLog() { this.store.persist(runSnapshot(this)); }
   saveCheckpoint() {
-    const node = this.currentNode();
-    const save = { activated: this.activatedOrder, placed: [...this.placedTargets], player: { x: this.player.x, y: this.player.y },
-      room: node?.id ?? 'A', startedAt: this.startedAt, invalidAttempts: this.invalidAttempts,
-      firstImpactMs: this.firstImpactMs, firstImpactKind: this.firstImpactKind,
-      elapsedMs: this.elapsedMs, completedAt: this.completedAt, events: this.eventsLog };
-    localStorage.setItem(SAVE_KEY, JSON.stringify(save));
+    this.store.save({ ...runSnapshot(this), activated: [...this.activatedOrder], placed: [...this.placedTargets],
+      player: { x: this.player.x, y: this.player.y }, room: this.geometry.roomAt(this.player)?.id ?? this.level.spawn.room });
   }
-
   loadSave() {
-    let save;
-    try { save = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch { save = null; }
-    if (!save || !Array.isArray(save.activated) || !Array.isArray(save.placed) || !save.player) {
-      this.saveLoaded = false;
-      return;
-    }
-    this.activatedOrder = save.activated.filter(id => this.nodeById.has(id));
+    const result = this.store.load();
+    this.saveLoaded = Boolean(result.value);
+    this.saveIssue = result.reason;
+    if (!result.value) return;
+    const save = result.value;
+    this.activatedOrder = [...save.activated];
     this.activatedOrder.forEach(id => { this.nodeById.get(id).active = true; });
-    this.placedTargets = new Set(save.placed.filter(id => this.targetById.has(id)));
-    this.player.setPosition(save.player.x, save.player.y);
-    this.startedAt = save.startedAt || this.startedAt;
-    this.elapsedMs = save.elapsedMs || 0;
-    this.completedAt = save.completedAt ?? null;
-    this.completed = this.nodeById.get('E').active;
-    this.invalidAttempts = save.invalidAttempts || 0;
-    this.firstImpactMs = save.firstImpactMs ?? null;
-    this.firstImpactKind = save.firstImpactKind ?? null;
+    this.placedTargets = new Set(save.placed);
+    for (const key of runFields) this[key] = save[key] ?? this[key];
     this.eventsLog = Array.isArray(save.events) ? save.events : [];
-    this.saveLoaded = true;
+    this.completed = this.state.completed;
+    const safe = this.geometry.safePosition(save.player, save.room);
+    this.player.setPosition(safe.x, safe.y);
   }
 
   resetCurrentRoom() {
@@ -422,7 +396,8 @@ export class WorldScene extends LabScene {
     this.disposePhoto();
     this.mode = 'idle';
     this.syncWalls();
-    this.player.setPosition(node.room.x + node.room.width / 2, this.corridor.y - 22);
+    const entry = this.state.roomById.get(node.roomId).entry;
+    this.player.setPosition(entry.x, entry.y);
     this.log('room-reset', { node: node.id });
     this.saveCheckpoint();
     this.setStatus(`${node.id} 房的照片与裂隙已重置，已激活的锚点保留。`);
@@ -434,7 +409,7 @@ export class WorldScene extends LabScene {
 
   exportLogs() {
     this.persistLog();
-    const runs = JSON.parse(localStorage.getItem('starbox-playtest-history') || '[]');
+    const runs = this.store.history();
     const blob = new Blob([JSON.stringify(runs, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
@@ -456,12 +431,9 @@ export class WorldScene extends LabScene {
     const node = this.currentNode();
     if (node && node.id !== this.lastRoomId) {
       this.lastRoomId = node.id;
-      this.log('room-entered', { node: node.id });
+      this.log('room-entered', { node: node.id, room: node.roomId });
+      this.triggerBeats('enter', node.roomId);
       this.saveCheckpoint();
-    }
-    if (node?.id === 'C' && (this.nodeById.get('B').active || this.nodeById.get('D').active) && !this.storyShown) {
-      this.storyShown = true;
-      this.setStatus(node.story);
     }
     if (this.photo) {
       this.photo.texture.setVisible(this.mode === 'preview');
