@@ -3,6 +3,8 @@ import { contains, footprint, overlaps } from '../core/geometry.js';
 
 import { palette, nodeMarks as NODE_MARKS, cssColor, line, opacity } from '../art/style.js';
 import { drawWorld } from '../art/worldArt.js';
+import { sound } from '../core/sound.js';
+import { showReplay, hideReplay } from '../art/replay.js';
 import { artImage } from '../art/assets.js';
 
 const SAVE_KEY = 'starbox-world-save';
@@ -31,6 +33,13 @@ export class WorldScene extends LabScene {
     this.photo = null;
     this.artSprites = new Map();
     this.storyShown = false;
+    this.tutorialProgress = 0;
+    this.replayObjects = [];
+    this.replayVisible = false;
+    this.footprintReordered = false;
+    this.lastRoomId = null;
+    this.lastCheckpointAt = 0;
+    this.rejection = null;
 
     this.floors = [this.corridor];
     for (const node of this.nodes) {
@@ -58,18 +67,24 @@ export class WorldScene extends LabScene {
       this.setInstructions('探索完成。点击“导出试玩记录”保存本局数据，或“新游戏”重新开始。');
       this.showCompletionOverlay();
     }
+    this.worldKeys = this.input.keyboard?.addKeys('V') ?? { V: {} };
+    this.updateTutorial();
     this.input.on('pointerdown', pointer => this.pointerDown(this.worldPoint(pointer)));
     this.input.on('pointermove', pointer => this.pointerMove(this.worldPoint(pointer)));
     this.input.on('pointerup', pointer => this.pointerUp(this.worldPoint(pointer)));
     this.input.on('gameout', () => {
       if (this.mode === 'selecting') {
-        this.mode = 'framing';
-        this.setStatus('框选已取消，请在画布内松手完成取景。');
+        this.rejectCapture('已离开画布，框选已取消。按 F 重新取景。', this.cursor);
       }
     });
     this.events.once('shutdown', () => {
       this.photo?.texture.destroy();
       this.artSprites.clear();
+      hideReplay(this);
+      const tutorial = globalThis.document?.getElementById('tutorial');
+      if (tutorial) tutorial.hidden = true;
+      const replay = globalThis.document?.querySelector('[data-action="replay"]');
+      if (replay) replay.hidden = true;
     });
   }
 
@@ -119,16 +134,14 @@ export class WorldScene extends LabScene {
     const puzzle = node && this.puzzles.get(node.id);
     const source = puzzle?.sources.find(item => overlaps(frame, item));
     if (!source || frame.width < 24 || frame.height < 24) {
-      this.mode = 'framing';
-      this.setStatus('取景框需要覆盖本房间的青绿色片段。');
+      this.rejectCapture('没有框住本房间的青绿色表面。按 F 重试，拖拽完整框住表面。', point);
       return;
     }
     const captured = { x: Math.max(frame.x, source.x), y: Math.max(frame.y, source.y),
       width: Math.min(frame.x + frame.width, source.x + source.width) - Math.max(frame.x, source.x),
       height: Math.min(frame.y + frame.height, source.y + source.height) - Math.max(frame.y, source.y) };
     if (captured.width < source.width - 8 || captured.height < source.height - 8) {
-      this.mode = 'framing';
-      this.setStatus('需要完整框住这块表面，照片尺寸才能填合裂隙。');
+      this.rejectCapture('表面没有框完整。按 F 重试，把整块青绿色表面纳入取景框。', point);
       return;
     }
     const graphic = this.make.graphics({ x: 0, y: 0 }, false);
@@ -140,6 +153,7 @@ export class WorldScene extends LabScene {
     graphic.destroy();
     this.photo = { texture, node: node.id, width: captured.width, height: captured.height };
     this.mode = 'preview';
+    this.tutorialProgress = Math.max(this.tutorialProgress, 3);
     this.setStatus('照片已生成。移动到青色裂隙上点击放置。');
   }
 
@@ -150,7 +164,7 @@ export class WorldScene extends LabScene {
       Math.abs(point.y - (item.y + item.height / 2)) < 90 &&
       Math.abs(item.width - this.photo.width) < 12 && Math.abs(item.height - this.photo.height) < 12);
     if (!target) {
-      this.setStatus('照片要放在本房间尚未修复的裂隙上。');
+      this.feedback('这里无法放置。照片仍在手中，请点击本房间对应裂隙；F 可取消。', 'reject', point);
       return false;
     }
     this.placedTargets.add(target.id);
@@ -160,6 +174,8 @@ export class WorldScene extends LabScene {
     this.photo.texture.destroy();
     this.photo = null;
     this.mode = 'idle';
+    this.feedback('照片表面已归位。', 'place', point);
+    this.tutorialProgress = Math.max(this.tutorialProgress, 4);
     this.log('bridge-placed', { node: target.node, target: target.id });
     this.setStatus(`片段已归位。${this.unmetTargets(target.node).length ? '还有一道裂隙需要修复。' : '前往锚点按 E 激活。'}`);
     this.saveCheckpoint();
@@ -177,16 +193,18 @@ export class WorldScene extends LabScene {
     if (unmet.length) {
       this.invalidAttempts++;
       this.log('invalid-activation', { node: node.id });
-      this.setStatus('锚点没有回应。观察本房间尚未闭合的青色裂隙。');
+      this.feedback('锚点没有回应。观察本房间尚未闭合的青色裂隙。', 'reject', node.anchor);
       return false;
     }
     if (!node.deps.every(id => this.nodeById.get(id).active)) {
       this.invalidAttempts++;
       this.log('invalid-activation', { node: node.id });
-      this.setStatus('锚点没有回应。沿走廊观察门上的刻印与暗点。');
+      this.feedback('锚点没有回应。沿走廊观察门上的刻印与暗点。', 'reject', node.anchor);
       return false;
     }
     node.active = true;
+    sound.play('activate');
+    if (node.id === 'A') this.tutorialProgress = 5;
     this.activatedOrder.push(node.id);
     this.log('anchor-activated', { node: node.id, order: [...this.activatedOrder] });
     this.syncWalls();
@@ -235,10 +253,60 @@ export class WorldScene extends LabScene {
   }
 
   showCompletionOverlay() {
-    const veil = this.add.rectangle(660, 300, 550, 132, palette.background, 0.92).setDepth(50);
-    const title = this.add.text(430, 255, '空间顺序 · 因果顺序', { fontSize: '25px', color: cssColor(palette.text) }).setDepth(51);
-    const order = this.add.text(430, 300, this.activatedOrder.join('  →  '), { fontSize: '20px', color: cssColor(palette.surface) }).setDepth(51);
-    this.events.once('shutdown', () => { veil.destroy(); title.destroy(); order.destroy(); });
+    showReplay(this);
+    const button = globalThis.document?.querySelector('[data-action="replay"]');
+    if (button) button.hidden = false;
+  }
+
+  toggleReplay() {
+    if (!this.completed) return;
+    if (this.replayVisible) hideReplay(this); else this.showCompletionOverlay();
+  }
+
+  feedback(text, kind, point = this.player) {
+    this.setStatus(text);
+    sound.play(kind);
+    if (kind === 'reject') this.rejection = { x: point.x, y: point.y, until: this.elapsedMs + 850 };
+  }
+
+  rejectCapture(text, point) {
+    this.mode = 'idle';
+    this.freezeMovement = false;
+    this.feedback(text, 'reject', point);
+  }
+
+  beginCapture() {
+    if (this.mode !== 'idle') {
+      this.mode = 'idle';
+      this.freezeMovement = false;
+      this.photo?.texture.destroy();
+      this.photo = null;
+      this.setStatus('取景已取消，可以继续移动。按 F 重新取景。');
+      return false;
+    }
+    const node = this.currentNode();
+    if (!node || !this.puzzles.has(node.id) || !this.unmetTargets(node.id).length) {
+      this.rejectCapture('这里没有待取景的表面。走入有青绿色片段的房间后按 F。', this.player);
+      return false;
+    }
+    this.mode = 'framing';
+    this.freezeMovement = true;
+    this.tutorialProgress = Math.max(this.tutorialProgress, 2);
+    this.setStatus('拖拽完整框住青绿色表面，松手生成照片。按 F 取消。');
+    return true;
+  }
+
+  updateTutorial() {
+    const tutorial = globalThis.document?.getElementById('tutorial');
+    if (!tutorial) return;
+    const a = this.nodeById.get('A');
+    if (this.currentNode()?.id === 'A') this.tutorialProgress = Math.max(this.tutorialProgress, 1);
+    if (this.placedTargets.has('A-bridge')) this.tutorialProgress = Math.max(this.tutorialProgress, 4);
+    if (a.active) this.tutorialProgress = 5;
+    tutorial.hidden = a.active;
+    [...tutorial.children].forEach((step, index) => {
+      step.dataset.state = index < this.tutorialProgress ? 'done' : index === this.tutorialProgress ? 'current' : 'pending';
+    });
   }
 
   log(type, data = {}) {
@@ -298,6 +366,8 @@ export class WorldScene extends LabScene {
     this.log('room-reset', { node: node.id });
     this.saveCheckpoint();
     this.setStatus(`${node.id} 房的照片与裂隙已重置，已激活的锚点保留。`);
+    this.tutorialProgress = 0;
+    this.updateTutorial();
   }
 
   reset() { this.resetCurrentRoom(); }
@@ -316,15 +386,11 @@ export class WorldScene extends LabScene {
   }
 
   tick(time, delta) {
-    this.elapsedMs += Math.min(delta, 50);
+    if (!this.completed) this.elapsedMs += Math.min(delta, 50);
+    this.updateTutorial();
     if (Phaser.Input.Keyboard.JustDown(this.keys.E)) this.activateNearby();
-    if (Phaser.Input.Keyboard.JustDown(this.keys.F)) {
-      const node = this.currentNode();
-      if (this.puzzles.has(node?.id) && this.unmetTargets(node.id).length) {
-        this.mode = 'framing';
-        this.setStatus('拖拽完整框住本房间的青绿色表面，松手生成照片。');
-      }
-    }
+    if (Phaser.Input.Keyboard.JustDown(this.keys.F)) this.beginCapture();
+    if (Phaser.Input.Keyboard.JustDown(this.worldKeys.V)) this.toggleReplay();
     if (Phaser.Input.Keyboard.JustDown(this.keys.ESC)) this.scene.start('Menu');
     this.freezeMovement = this.mode === 'framing' || this.mode === 'selecting';
     this.syncWalls();

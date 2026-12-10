@@ -62,4 +62,9 @@ export function drawWorld(scene) {
       Math.min(scene.startPoint.y, scene.cursor.y), Math.abs(scene.cursor.x - scene.startPoint.x),
       Math.abs(scene.cursor.y - scene.startPoint.y));
   }
+  if (scene.rejection && scene.rejection.until > scene.elapsedMs) {
+    const r = scene.rejection;
+    g.lineStyle(line.emphasis, p.reject).strokeCircle(r.x, r.y, 30);
+    g.lineBetween(r.x - 8, r.y - 8, r.x + 8, r.y + 8).lineBetween(r.x + 8, r.y - 8, r.x - 8, r.y + 8);
+  }
 }

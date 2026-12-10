@@ -7,7 +7,7 @@ import { WorldScene } from '../src/scenes/WorldScene.js';
 function drawable(x = 0, y = 0) {
   const object = { x, y };
   for (const method of ['setDepth', 'setOrigin', 'setAlpha', 'setVisible', 'setScrollFactor', 'setFontSize', 'draw', 'render',
-    'fillStyle', 'lineStyle', 'fillRect', 'strokeRect', 'fillCircle', 'strokeCircle', 'lineBetween', 'clear']) {
+    'fillStyle', 'lineStyle', 'fillRect', 'fillRoundedRect', 'fillPoints', 'strokePoints', 'strokeRect', 'fillCircle', 'strokeCircle', 'lineBetween', 'clear']) {
     object[method] = () => object;
   }
   object.setPosition = (nextX, nextY) => { object.x = nextX; object.y = nextY; return object; };
@@ -136,6 +136,7 @@ function makeWorldScene(level, saved = null) {
   scene.input = { on() {} };
   scene.events = { once() {} };
   scene.add = {
+    graphics: () => drawable(),
     circle: (x, y) => drawable(x, y),
     text: (x, y) => drawable(x, y),
     rectangle: (x, y) => drawable(x, y),
@@ -219,6 +220,44 @@ export function runWorldLogicChecks(level) {
   }
   final.player.setPosition(final.nodeById.get('E').anchor.x, final.nodeById.get('E').anchor.y);
   check('E 只有 C 与 D 均激活后才能完成汇合', final.activateNearby() && final.completed);
+
+  const capture = makeWorldScene(level);
+  capture.player.setPosition(660, 550);
+  check('门外取景被拒后仍可移动', !capture.beginCapture() && capture.mode === 'idle' && !capture.freezeMovement);
+  capture.player.setPosition(160, 420);
+  check('F 进入取景后再次按 F 可取消', capture.beginCapture() && !capture.beginCapture() && capture.mode === 'idle');
+  capture.beginCapture();
+  capture.pointerDown({ x: 50, y: 50 });
+  capture.pointerUp({ x: 80, y: 80 });
+  check('空白框选退出取景并给出重试反馈', capture.mode === 'idle' && !capture.freezeMovement && !!capture.rejection);
+
+  for (const order of ['ABCDE', 'ABDCE', 'ADBCE']) {
+    const world = makeWorldScene(level);
+    let previous = world.nodeById.get('A');
+    for (const id of order) {
+      world.movePlayer(previous.room.x + previous.room.width / 2 - world.player.x, 0);
+      world.movePlayer(0, 550 - world.player.y);
+      const node = world.nodeById.get(id);
+      world.movePlayer(node.room.x + node.room.width / 2 - world.player.x, 0);
+      world.movePlayer(0, 435 - world.player.y);
+      const puzzle = world.puzzles.get(id);
+      if (puzzle) {
+        for (let index = 0; index < puzzle.targets.length; index++) {
+          const source = puzzle.sources[index];
+          world.movePlayer(0, source.y + source.height / 2 - world.player.y);
+          if (!placeWorldPhoto(world, source, puzzle.targets[index])) throw new Error(`${order} 的 ${id} 照片无法放置`);
+        }
+      }
+      world.movePlayer(0, node.anchor.y - world.player.y);
+      world.movePlayer(node.anchor.x - world.player.x, 0);
+      if (!world.activateNearby()) throw new Error(`${order} 无法抵达并激活 ${id}`);
+      previous = node;
+    }
+    check(`正式世界实体移动与照片路径按 ${order} 通关`, world.completed && world.activatedOrder.join('') === order);
+    world.toggleReplay();
+    world.toggleReplay();
+    check(`终局 ${order} 可收起并重看双序回放`, world.replayVisible && world.replayObjects.length > 0);
+  }
 
   return passed;
 }

@@ -1,5 +1,6 @@
 import { applyPageStyle, palette } from './art/style.js';
 import { queueArtAssets } from './art/assets.js';
+import { sound } from './core/sound.js';
 
 applyPageStyle();
 import { Menu } from './scenes/Menu.js';
@@ -36,6 +37,23 @@ const game = new Phaser.Game({
   scene: [Boot, Menu, WorldScene, PhotoScene, ScaleScene, TopologyScene],
   callbacks: {
     postBoot() {
+      const muteButton = document.querySelector('[data-action="mute"]');
+      const updateSoundButton = () => {
+        muteButton.textContent = sound.muted ? '声音关闭 · M' : '声音开启 · M';
+        muteButton.setAttribute('aria-pressed', String(sound.muted));
+      };
+      const toggleSound = () => { sound.toggle(); updateSoundButton(); };
+      updateSoundButton();
+      window.addEventListener('pointerdown', () => sound.unlock(), { capture: true });
+      window.addEventListener('keydown', event => {
+        if (event.target.matches('input, textarea, [contenteditable="true"]')) return;
+        sound.unlock();
+        if (event.code === 'KeyM' && !event.repeat) toggleSound();
+      });
+      muteButton.addEventListener('click', toggleSound);
+      document.querySelector('[data-action="replay"]').addEventListener('click', () => {
+        if (game.scene.isActive('World')) game.scene.getScene('World').toggleReplay();
+      });
       document.querySelectorAll('[data-scene]').forEach(button => {
         button.addEventListener('click', () => {
           for (const scene of game.scene.getScenes(true)) scene.scene.start(button.dataset.scene);
