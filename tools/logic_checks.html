@@ -8,17 +8,22 @@
 <pre id="result">正在检查…</pre>
 <script src="../vendor/phaser.min.js"></script>
 <script type="module">
+  import { runPhotoChecks } from './photo_checks.js';
+  import { runExpansionChecks } from './expansion_checks.js';
+  import { runValidationChecks } from './level_checks.js';
   import { runLogicChecks, runWorldLogicChecks } from './logic_checks.js';
   try {
     const level = await fetch('../levels/graybox.json').then(response => response.json());
     const mainLevel = await fetch('../levels/main.json').then(response => response.json());
+    const expansion = await fetch('../levels/expansion.json').then(r => r.json());
+    const solutions = await fetch('./fixtures/expansion_solutions.json').then(r => r.json());
     const paths = ['../index.html', '../game.html', '../src/main.js', '../src/scenes/WorldScene.js', '../vendor/phaser.min.js'];
     const resources = await Promise.all(paths.map(async path => {
       const response = await fetch(path);
       if (!response.ok) throw new Error(`发布资源不可访问：${path} (${response.status})`);
       return path;
     }));
-    const checks = ['GitHub Pages 根入口的相对资源均可访问', ...runLogicChecks(level), ...runWorldLogicChecks(mainLevel)];
+    const checks = ['本地发布入口的相对资源均可访问', ...runLogicChecks(level), ...runWorldLogicChecks(mainLevel), ...runPhotoChecks(), ...runExpansionChecks(expansion, solutions), ...runValidationChecks(mainLevel, expansion)];
     document.getElementById('result').textContent = `${checks.length} 项通过\n\n` + checks.map(name => `[PASS] ${name}`).join('\n');
   } catch (error) {
     document.getElementById('result').textContent = `[FAIL] ${error.stack}`;

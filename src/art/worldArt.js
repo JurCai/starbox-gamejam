@@ -37,6 +37,11 @@ export function drawWorld(scene) {
     g.lineStyle(line.outline, p.edge).strokeRect(r.x, r.y, r.width, r.height);
     artImage(scene, 'wall', node.id, r);
   }
+  for (const [index, wall] of (scene.level.walls ?? []).entries()) {
+    g.fillStyle(p.edge).fillRect(wall.x, wall.y, wall.width, wall.height);
+    g.lineStyle(line.outline, p.muted).strokeRect(wall.x, wall.y, wall.width, wall.height);
+    artImage(scene, 'wall', 'permanent-' + index, wall);
+  }
   for (const source of scene.level.sources) {
     const r = source.rect, visible = scene.state.visible(source);
     g.fillStyle(visible ? p.source : p.background).fillRect(r.x, r.y, r.width, r.height);
@@ -60,8 +65,8 @@ export function drawWorld(scene) {
     }
   }
   for (const node of scene.nodes) {
-    drawMark(marks, node.id, node.anchor.x, node.anchor.y, 16, node.active);
-    marks.lineStyle(line.outline, nodeMark(node.id).color).strokeCircle(node.anchor.x, node.anchor.y, 23);
+    drawMark(marks, node.mark ?? node.id, node.anchor.x, node.anchor.y, 16, node.active);
+    marks.lineStyle(line.outline, nodeMark(node.mark ?? node.id).color).strokeCircle(node.anchor.x, node.anchor.y, 23);
     artImage(scene, node.active ? 'anchorActive' : 'anchor', node.id,
       { x: node.anchor.x - 23, y: node.anchor.y - 23, width: 46, height: 46 }, 3);
   }

@@ -30,6 +30,7 @@ export function normalizeLevel(data) {
     world: { width: 1400, height: 800 }, spawn: { room: spawn.id, ...spawn.entry },
     // v1's terminal node is defined by the graph, not its display position.
     completionNode: data.nodes.find(node => !data.nodes.some(other => other.deps.includes(node.id))).id,
+    photo: { maxPieces: 1, rotation: false },
     rooms, floors, walls: [], corridors: [data.corridor], doors: data.doors,
     nodes: data.nodes.map(node => ({ ...node, room: node.id,
       requiredTargets: targets.filter(target => target.room === node.id).map(target => target.id) })),

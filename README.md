@@ -20,6 +20,20 @@ Phaser 引擎单独冒烟页保留在 `tools/engine_smoke.html`。自动化逻�
 
 注意：不要直接双击 HTML 文件，浏览器会拦截 `file://` 下的 ES modules。GitHub Pages 和本地 HTTP 服务器均可正常加载。
 
+## 扩展开发候选（expansion-v2）
+
+新策划案与执行单对应的八房内容已在 expansion-v2 实现：8 房 / 10 次有效放置 / 6 条合法顺序。默认入口与 master 仍为五房稳定版；尚未合并或标记 content-v2。
+
+切到本分支并启动服务器后，打开 [八房扩展候选](http://localhost:8000/index.html?level=expansion)。?level=main 回归旧五房，其他查询值回退 main。公网 Pages 只随 master 发布，不能把公网 ?level=expansion 当作已部署证据。
+
+扩展版支持跨房携带、条件显影、Q 每次顺时针旋转 90°、最多两片成组取景。F 房首次出现旋转提示，G 房首次出现双片提示，H 组合应用。失败保留照片，R 仅清当前房间谜题，锚点锁存。
+
+扩展存档使用 starbox-save:v2:expansion，核对关卡/结构/内容版本；与旧 starbox-world-save 隔离。手持照片不保存。不兼容或非法存档在首次覆盖前备份至原键的 :preserved:<时间戳> 键；存储不可写时游戏仍可运行。新历史为 starbox-playtest-history:v2。
+
+新增命令：python tools/validate_level.py 与 python tools/validation_checks.py。
+
+[逻辑验收页](http://localhost:8000/tools/logic_checks.html) 共 122 项（含旧 49 项、照片规则、六条 BFS+真实移动路径、版本与结构检查）。Python 另有 20 项坏数据/报告检查。真实引擎页对单片段、旋转、双片段各跑 20 轮；三类均回到 17 条纹理基线。冷缓存、指定核显设备和新玩家验收待测。详细证据与边界见 [EXPANSION_REPORT](docs/EXPANSION_REPORT.md)。
+
 ## 正式世界操作
 
 - WASD / 方向键移动，靠近图形锚点按 E 激活。
@@ -81,7 +95,7 @@ python tools/playtest_report.py starbox-playtest.json
 
 Phase 2 自动回归为 49 项场景逻辑 + 1 项入口 HTTP 检查，共 50 项。首次碰壁 `firstImpactMs` 取首次撞锁门或取景被拒的游戏内累计毫秒，`firstImpactKind` 标识来源；从未触发时为 null。旧日志仍可汇总。
 
-真实引擎验收页：`http://localhost:8000/tools/runtime_checks.html`。先关闭其他同源游戏标签页，以免它们同时写检查点；保持测试页前台。它会临时保存并恢复本机进度，检查 20 轮取景/替换/取消/放置/重置及场景重启后的 Phaser 纹理计数，随后采样 600 帧，显示 JSON 结果。桩对象检查不能代替这项 GPU/引擎检查。
+真实引擎验收页：`http://localhost:8000/tools/runtime_checks.html`。先关闭其他同源游戏标签页，以免它们同时写检查点；保持测试页前台。它会临时保存并恢复本机进度，检查单片段、旋转、双片段各 20 轮取景/替换/取消/放置/重置及场景重启后的 Phaser 纹理计数，随后采样 600 帧，显示 JSON 结果。桩对象检查不能代替这项 GPU/引擎检查。
 
 冷缓存首屏须在浏览器开发工具 Network 中禁用缓存后刷新实际游戏入口，本地和 Pages 各测一次。页面首个 World 渲染帧记录为 `performance.getEntriesByName('starbox-cold-start')[0].duration`（毫秒，包含引擎、模块、关卡加载）。首屏目标 ≤5000 ms；FPS 目标为核显设备稳定 60，需记录设备与浏览器。
 

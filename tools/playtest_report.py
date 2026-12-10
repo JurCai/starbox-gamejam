@@ -1,77 +1,76 @@
 #!/usr/bin/env python3
-"""Summarize exported Starbox playtest runs using the standard library."""
-from __future__ import annotations
-
+"""Summarize both legacy and expansion playtests, including failed runs."""
 import argparse
+from collections import Counter, defaultdict
 import json
 from pathlib import Path
+from statistics import median
+
+LEGAL_V1 = {'ABCDE', 'ABDCE', 'ADBCE'}
+LEGAL_V2 = {'ABCDEFGH', 'ABCDEGFH', 'ABDCEFGH', 'ABDCEGFH', 'ADBCEFGH', 'ADBCEGFH'}
 
 
-LEGAL_ORDERS = (
-    ("A", "B", "C", "D", "E"),
-    ("A", "B", "D", "C", "E"),
-    ("A", "D", "B", "C", "E"),
-)
+def summarize(run):
+    if not isinstance(run, dict): raise ValueError('每局必须是对象')
+    order = run.get('activatedOrder', [])
+    if not isinstance(order, list) or any(not isinstance(n, str) for n in order): raise ValueError('activatedOrder 必须是字符串数组')
+    events = run.get('events', [])
+    if not isinstance(events, list) or any(not isinstance(e, dict) for e in events): raise ValueError('events 必须是对象数组')
+    elapsed = run.get('elapsedMs', 0)
+    if not isinstance(elapsed, (int, float)) or elapsed < 0: raise ValueError('elapsedMs 非法')
+    events = sorted((e for e in events if isinstance(e.get('elapsedMs'), (int, float)) and e['elapsedMs'] >= 0), key=lambda e: e['elapsedMs'])
+    complete = run.get('completedAt') is not None
+    placements = {}
+    for e in events:
+        if e.get('type') in ('bridge-placed', 'target-placed'):
+            # One target represented by old and new events counts only once.
+            placements.setdefault(e.get('targetId', e.get('target', ('time',e['elapsedMs']))), e)
+    core = [e['elapsedMs'] for e in events if e.get('type') in ('photo-captured','bridge-placed','target-placed','anchor-activated')]
+    cross = [e['elapsedMs'] for e in placements.values() if e.get('originRoom') and e.get('room') and e['originRoom'] != e['room']]
+    durations = defaultdict(float)
+    room, entered = None, 0
+    for e in events:
+        if e.get('type') != 'room-entered': continue
+        if room is not None: durations[room] += max(0,e['elapsedMs']-entered)
+        room, entered = e.get('room',e.get('node')), e['elapsedMs']
+    if room is not None: durations[room] += max(0,elapsed-entered)
+    rejects = Counter(e.get('reason','unspecified') for e in events if e.get('type')=='photo-place-rejected')
+    legal = LEGAL_V2 if run.get('levelId')=='expansion' or len(order)>5 else LEGAL_V1
+    return dict(completed=complete, legal=''.join(order) in legal, duration_ms=elapsed if complete else None,
+        order=''.join(order), level=run.get('levelId','main'), first_core_ms=min(core, default=None),
+        first_cross_ms=min(cross,default=None), first_impact_ms=run.get('firstImpactMs'),
+        room_ms=dict(durations), rejects=dict(rejects), resets=sum(e.get('type')=='room-reset' for e in events), placements=len(placements))
 
 
-def order_distance(order: list[str], legal: tuple[str, ...]) -> float:
-    positions = {node: index for index, node in enumerate(order)}
-    pairs = [(left, right) for index, left in enumerate(legal) for right in legal[index + 1:]
-             if left in positions and right in positions]
-    if not pairs:
-        return 0.0
-    disagreements = sum(positions[left] > positions[right] for left, right in pairs
-                        if left in positions and right in positions)
-    return disagreements / len(pairs)
+def report(payload):
+    if not isinstance(payload,list): raise ValueError('导出文件顶层必须是数组')
+    runs=[summarize(r) for r in payload]
+    result={}
+    for level in sorted({r['level'] for r in runs}):
+        group=[r for r in runs if r['level']==level]
+        completed=[r['duration_ms'] for r in group if r['completed']]
+        rejects=Counter(); rooms=defaultdict(list)
+        for r in group:
+            rejects.update(r['rejects'])
+            for room,ms in r['room_ms'].items(): rooms[room].append(ms)
+        values=lambda key:[r[key] for r in group if r[key] is not None]
+        result[level]=dict(runs=len(group), completed=len(completed), completion_rate=len(completed)/len(group),
+            median_duration_ms=median(completed) if completed else None,
+            first_core_ms=values('first_core_ms'), first_cross_ms=values('first_cross_ms'),
+            median_room_ms={room:median(times) for room,times in rooms.items()},
+            rejected_reasons=dict(rejects), resets=sum(r['resets'] for r in group),
+            order_distribution=dict(Counter(r['order'] or '(未激活)' for r in group)),
+            legal_completed=sum(r['completed'] and r['legal'] for r in group))
+    return dict(summary=result, runs=runs)
 
 
-def summarize(run: object) -> dict:
-    if not isinstance(run, dict):
-        raise ValueError("每局记录必须是对象")
-    order = run.get("activatedOrder", [])
-    if not isinstance(order, list) or any(not isinstance(node, str) for node in order):
-        raise ValueError("activatedOrder 必须是字符串数组")
-    completed = run.get("completedAt") is not None
-    duration = run.get("elapsedMs") if completed else None
-    if duration is not None and not isinstance(duration, (int, float)):
-        raise ValueError("elapsedMs 必须是毫秒数")
-    legal = len(order) == 5 and tuple(order) in LEGAL_ORDERS
-    first_impact = run.get("firstImpactMs")
-    return {
-        "completed": completed,
-        "legal": legal,
-        "invalid_attempts": run.get("invalidAttempts", 0),
-        "first_impact_ms": first_impact if isinstance(first_impact, (int, float)) else None,
-        "duration_ms": duration,
-        "deviation": min((order_distance(order, candidate) for candidate in LEGAL_ORDERS), default=0.0),
-        "order": order,
-    }
-
-
-def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("file", type=Path, help="页面按钮导出的 starbox-playtest.json")
-    args = parser.parse_args()
-    try:
-        payload = json.loads(args.file.read_text(encoding="utf-8-sig"))
-        if not isinstance(payload, list):
-            raise ValueError("导出文件顶层必须是数组")
-        runs = [summarize(run) for run in payload]
-    except (OSError, json.JSONDecodeError, ValueError) as error:
-        parser.error(str(error))
-    if not runs:
-        print("没有试玩记录")
-        return 0
-    print(f"试玩局数：{len(runs)}")
-    print(f"完整通关：{sum(run['completed'] for run in runs)}")
-    print(f"合法激活序：{sum(run['legal'] for run in runs)}")
-    for index, run in enumerate(runs, start=1):
-        duration = "未通关" if run["duration_ms"] is None else f"{run['duration_ms'] / 60000:.1f} 分钟"
-        impact = "未记录" if run["first_impact_ms"] is None else f"{run['first_impact_ms'] / 60000:.1f} 分钟"
-        print(f"第 {index} 局：{duration}；首次碰壁/取景拒绝 {impact}；非法激活 {run['invalid_attempts']}；"
-              f"序列偏离度 {run['deviation']:.2f}；激活序 {''.join(run['order']) or '无'}")
+def main():
+    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('file',type=Path)
+    args=parser.parse_args()
+    try: result=report(json.loads(args.file.read_text(encoding='utf-8-sig')))
+    except (OSError,ValueError) as error: parser.error(str(error))
+    print(json.dumps(result,ensure_ascii=False,indent=2))
     return 0
 
 
-if __name__ == "__main__":
-    raise SystemExit(main())
+if __name__=='__main__': raise SystemExit(main())

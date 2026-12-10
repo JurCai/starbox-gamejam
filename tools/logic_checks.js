@@ -6,7 +6,7 @@ import { WorldScene } from '../src/scenes/WorldScene.js';
 
 function drawable(x = 0, y = 0) {
   const object = { x, y };
-  for (const method of ['setDepth', 'setOrigin', 'setAlpha', 'setVisible', 'setScrollFactor', 'setFontSize', 'draw', 'render',
+  for (const method of ['setInteractive', 'on', 'setDepth', 'setOrigin', 'setAlpha', 'setVisible', 'setScrollFactor', 'setFontSize', 'draw', 'render',
     'setWordWrapWidth', 'fillStyle', 'lineStyle', 'fillRect', 'fillRoundedRect', 'fillPoints', 'strokePoints', 'strokeRect', 'fillCircle', 'strokeCircle', 'lineBetween', 'clear']) {
     object[method] = () => object;
   }

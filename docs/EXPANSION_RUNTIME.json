@@ -1,0 +1,20 @@
+{
+  "observedAt": "2026-12-10T13:56:02.216Z",
+  "environment": "Windows 10, in-app Chromium 158; GPU model not recorded",
+  "url": "http://127.0.0.1:8000/tools/runtime_checks.html",
+  "renderer": 2,
+  "firstFrameMs": 318,
+  "cache": "warm/mixed, engine transferSize=0; NOT cold-cache evidence",
+  "sampleFrames": 600,
+  "averageFps": 165.1,
+  "p95FrameMs": 6.5,
+  "textures": {"baseline": 17, "peak": 18, "final": 17},
+  "categories": [
+    {"name":"single", "rounds":20, "eachRoundEnd":17, "afterRestart":17},
+    {"name":"rotation", "rounds":20, "eachRoundEnd":17, "afterRestart":17},
+    {"name":"pair", "rounds":20, "eachRoundEnd":17, "afterRestart":17}
+  ],
+  "checks": ["replacement", "F cancel", "placement", "room reset", "blur", "canvas exit", "scene restart"],
+  "capturedErrors": [],
+  "limitations": ["Lifecycle fixture sets positions; BFS completion is a separate test", "Not integrated-GPU certification", "Not cold-cache local/Pages certification", "No new-player evidence"]
+}

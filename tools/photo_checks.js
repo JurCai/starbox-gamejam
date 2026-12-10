@@ -76,5 +76,20 @@ export function runPhotoChecks() {
   saveGroup.save({ activated: [], placed: [], player: { x: 40, y: 180 } });
   const loaded = saveGroup.load().value;
   check('双片手持和旋转不写存档，读档可重新拍摄', !('photo' in loaded) && capture({ x: 40, y: 180, width: 240, height: 120 }, 'origin', group.sources, new WorldState(group)).ok);
+  const preserved = memory.get(store.key);
+  other.save({ activated: [], placed: [], player: { x: 10, y: 10 }, photo: { texture: 'must-not-save' } });
+  check('自动保存前备份不兼容数据且白名单排除手持照片', [...memory].some(([key, value]) => key.startsWith(store.key + ':preserved:') && value === preserved) && !('photo' in other.load().value));
+  const malformed = other.load().value;
+  malformed.elapsedMs = -1;
+  storage.setItem(other.key, JSON.stringify(malformed));
+  check('拒绝非法计时存档', other.load().reason === 'invalid');
+  gc.cancel();
+  check('统一取消清空照片并解冻移动', gc.mode === 'idle' && !gc.photo && !gc.frozen);
+  const badCount = { ...good.photo, pieces: [good.photo.pieces[0]] };
+  gc.photo = badCount; gc.mode = 'preview';
+  check('错误片数拒绝且世界状态不变', !gc.place({ x: 120, y: 60 }, 'destination').ok && gc.photo === badCount && !groupState.placedTargets.size);
+  const displaced = { ...good.photo, pieces: good.photo.pieces.map((p, i) => ({ ...p, x: p.x + (i ? 10 : 0) })) };
+  gc.photo = displaced;
+  check('相对偏移错误拒绝且照片不变', !gc.place({ x: 120, y: 60 }, 'destination').ok && gc.photo === displaced && !groupState.placedTargets.size);
   return passed;
 }

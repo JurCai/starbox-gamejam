@@ -59,7 +59,7 @@ export function showReplay(scene) {
     label(point.x - 6, point.y - 12, id, nodeMark(id).color, 20);
     if (spatial) g.lineStyle(line.grid, nodeMark(id).color, 0.2).lineBetween(spatial.x, spatial.y + 18, point.x, point.y - 18);
   }
-  label(166, 556, '按 V 收起，再按 V 重看 · 六种合法顺序都能让世界继续', palette.muted, 14);
+  label(166, 556, '按 V 收起，再按 V 重看 · 不同合法顺序都能让世界继续', palette.muted, 14);
   scene.replayObjects = objects;
   scene.replayVisible = true;
 }

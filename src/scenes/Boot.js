@@ -1,3 +1,4 @@
+import { validateLevel } from '../world/LevelValidator.js';
 import { queueArtAssets } from '../art/assets.js';
 import { LEVEL_PATHS, selectedLevel, normalizeLevel } from '../world/LevelLoader.js';
 
@@ -17,7 +18,7 @@ export class Boot extends Phaser.Scene {
   create() {
     if (!this.cache.json.exists('graybox') || !this.cache.json.exists('main-level')) return;
     try {
-      normalizeLevel(this.cache.json.get('main-level'));
+      validateLevel(normalizeLevel(this.cache.json.get('main-level')));
       this.scene.start('World');
     } catch (error) { document.getElementById('status').textContent = `关卡数据不可用：${error.message}`; }
   }

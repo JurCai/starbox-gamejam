@@ -1,3 +1,5 @@
+import { WorldScene } from '../src/scenes/WorldScene.js';
+import { SaveStore } from '../src/world/SaveStore.js';
 import { makeWorldScene } from './logic_checks.js';
 import { capture } from '../src/mechanics/photo/PhotoRules.js';
 
@@ -26,6 +28,7 @@ export function walkTo(scene, destination) {
   for (let point = found; previous.get(key(point.x, point.y)); point = previous.get(key(point.x, point.y))) path.push(point);
   for (const point of path.reverse()) {
     scene.movePlayer(point.x - scene.player.x, point.y - scene.player.y);
+    scene.observeRoom();
     if (Math.hypot(point.x - scene.player.x, point.y - scene.player.y) > 0.1) throw new Error('真实移动被碰撞阻挡');
   }
   return path.length * step;
@@ -49,7 +52,10 @@ export function runExpansionChecks(level, solutions) {
   const check = (name, condition) => { if (!condition) throw new Error(name); passed.push(name); };
   for (const order of solutions.orders) {
     // Reverse E's target order in alternate routes to exercise either merge order.
-    const scene = makeWorldScene(level);
+    let scene = makeWorldScene(level);
+    const memory = new Map();
+    const storage = { getItem: key => memory.get(key) ?? null, setItem: (key, value) => memory.set(key, value) };
+    let resumedPrefixes = 0;
     let distance = 0;
     for (const id of order) {
       const node = scene.nodeById.get(id);
@@ -61,8 +67,20 @@ export function runExpansionChecks(level, solutions) {
       distance += walkTo(scene, node.anchor);
       if (!scene.activateNearby()) throw new Error(`无法激活 ${id} in ${order}: ${scene.status}`);
       if (id !== level.completionNode && scene.completed) throw new Error('提前终局');
+      scene.store = new SaveStore(scene.level, storage);
+      WorldScene.prototype.saveCheckpoint.call(scene);
+      const resumed = makeWorldScene(level);
+      resumed.store = new SaveStore(resumed.level, storage);
+      WorldScene.prototype.loadSave.call(resumed);
+      resumed.syncWalls();
+      if (!resumed.saveLoaded || resumed.photo || resumed.activatedOrder.join('') !== scene.activatedOrder.join('')) throw new Error('v2 checkpoint mismatch');
+      scene = resumed;
+      resumedPrefixes++;
     }
     check(`BFS + 真实 movePlayer 完整路径 ${order}`, scene.completed && scene.activatedOrder.join('') === order && scene.placedTargets.size === level.targets.length);
+    check('逐锚点版本化存档恢复并继续路径 ' + order, resumedPrefixes === 8);
+    check('实际房间路线日志 ' + order, scene.eventsLog.filter(event => event.type === 'room-entered' && event.room).length > 8);
+    scene.showCompletionOverlay();
     scene.toggleReplay(); scene.toggleReplay();
     check(`回放重看 ${order}`, scene.replayVisible);
   }
@@ -75,5 +93,8 @@ export function runExpansionChecks(level, solutions) {
   check('前一目标完成后条件显影', captureConditional().ok);
   scene.state.resetRoom(conditional.room);
   check('本房重置后显影条件回退', !captureConditional().ok);
+  const reveals = scene.eventsLog.filter(event => event.type === 'source-revealed').length;
+  scene.syncWalls(); scene.syncWalls();
+  check('显影日志不按帧重复', scene.eventsLog.filter(event => event.type === 'source-revealed').length === reveals);
   return passed;
 }
