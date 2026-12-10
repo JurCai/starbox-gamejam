@@ -18,7 +18,7 @@ export class PhotoController {
     if (this.mode !== 'selecting') return { ok: false, reason: 'inactive' };
     const frame = { x: Math.min(this.start.x, point.x), y: Math.min(this.start.y, point.y),
       width: Math.abs(this.start.x - point.x), height: Math.abs(this.start.y - point.y) };
-    const result = capture(frame, room, this.level.sources, this.state, this.level.photo?.maxPieces ?? 1);
+    const result = capture(frame, room, this.level.sources, this.state, this.level.photo?.maxPieces ?? 2);
     if (!result.ok) this.cancel();
     else { this.photo = result.photo; this.mode = 'preview'; }
     return result;

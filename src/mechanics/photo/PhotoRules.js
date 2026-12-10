@@ -15,7 +15,7 @@ export function rotate(photo) {
     y: piece.x, width: piece.height, height: piece.width }));
   return { ...photo, ...normalize(pieces), quarterTurns: (photo.quarterTurns + 1) % 4 };
 }
-export function capture(frame, room, sources, state, maxPieces = 1) {
+export function capture(frame, room, sources, state, maxPieces = 2) {
   const available = sources.filter(source => source.room === room && requirementsMet(source.when, state));
   const touched = available.filter(source => overlaps(frame, source.rect));
   if (!touched.length) return { ok: false, reason: 'empty' };

@@ -198,6 +198,7 @@ export class WorldScene extends LabScene {
     this.freezeMovement = false;
     this.tutorialProgress = Math.max(this.tutorialProgress, 3);
     this.log('photo-captured', { originRoom: this.photo.originRoom, sourceIds: this.photo.sourceIds, pieceCount: this.photo.pieces.length });
+    if (this.photo.pieces.length > 1) sound.play('group');
     this.setStatus('照片已生成，可携带离开房间。观察同源刻印与裂隙轮廓，点击放置；F 取消。');
   }
   captureMessage(result) {

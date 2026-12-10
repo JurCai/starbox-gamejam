@@ -47,5 +47,34 @@ export function runPhotoChecks() {
   controller.rotate();
   const wrongDirection = controller.photo;
   check('方向错误照片保持 preview 且不改目标', !controller.place({ x: 230, y: 165 }, 'destination').ok && controller.photo === wrongDirection && !state.placedTargets.size);
+  const group = structuredClone(level);
+  group.photo = { maxPieces: 2, rotation: true };
+  group.sources = [
+    { id: 'left', room: 'origin', kind: 'material', rect: { x: 40, y: 180, width: 40, height: 40 } },
+    { id: 'right', room: 'origin', kind: 'material', rect: { x: 240, y: 260, width: 40, height: 40 } },
+    { id: 'decoy', room: 'origin', kind: 'material', rect: { x: 40, y: 340, width: 40, height: 40 } },
+  ];
+  group.patterns.echo.pieces = [{ kind: 'material', x: 0, y: 0, width: 40, height: 40 }, { kind: 'material', x: 200, y: 80, width: 40, height: 40 }];
+  group.targets[0].rect = { x: 0, y: 0, width: 240, height: 120 };
+  const groupState = new WorldState(group), gc = new PhotoController(group, groupState);
+  const good = capture({ x: 40, y: 180, width: 240, height: 120 }, 'origin', group.sources, groupState);
+  check('两片取景排除框外诱饵并归一化位置', good.ok && good.photo.pieces.length === 2 && good.photo.pieces[1].x === 200 && good.photo.pieces[1].y === 80);
+  check('图案匹配不依赖 source ID 与数组顺序', match({ ...good.photo, sourceIds: ['other', 'ids'], pieces: good.photo.pieces.slice().reverse() }, group.targets[0], group.patterns).ok);
+  check('框入三片明确拒绝', capture({ x: 40, y: 180, width: 240, height: 200 }, 'origin', group.sources, groupState).reason === 'count');
+  check('双片任一部分覆盖均拒绝', capture({ x: 40, y: 180, width: 220, height: 120 }, 'origin', group.sources, groupState).reason === 'partial');
+  const wrong = capture({ x: 40, y: 180, width: 40, height: 200 }, 'origin', group.sources, groupState);
+  gc.photo = wrong.photo; gc.mode = 'preview';
+  check('错误两片组合拒绝且照片/目标不变', wrong.ok && !gc.place({ x: 120, y: 60 }, 'destination').ok && gc.photo === wrong.photo && !groupState.placedTargets.size);
+  const rg = rotate(good.photo);
+  check('双片旋转同时改变相对偏移', rg.width === 120 && rg.height === 240 && rg.pieces[0].x === 80 && rg.pieces[1].x === 0 && rg.pieces[1].y === 200);
+  gc.photo = good.photo;
+  check('合法双片放置成功', gc.place({ x: 120, y: 60 }, 'destination').ok);
+  groupState.resetRoom('destination');
+  gc.begin('origin'); gc.down({ x: 40, y: 180 }); gc.up({ x: 280, y: 300 }, 'origin');
+  check('重置后双片源可重复拍摄', gc.photo?.pieces.length === 2 && !groupState.placedTargets.size);
+  const saveGroup = new SaveStore(group, storage);
+  saveGroup.save({ activated: [], placed: [], player: { x: 40, y: 180 } });
+  const loaded = saveGroup.load().value;
+  check('双片手持和旋转不写存档，读档可重新拍摄', !('photo' in loaded) && capture({ x: 40, y: 180, width: 240, height: 120 }, 'origin', group.sources, new WorldState(group)).ok);
   return passed;
 }
