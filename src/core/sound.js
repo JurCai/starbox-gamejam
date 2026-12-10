@@ -23,7 +23,7 @@ export class GameSound {
 
   play(kind) {
     if (this.muted || this.context?.state !== 'running') return;
-    const tones = { place: [440, 660], activate: [660, 990], reject: [220, 130] };
+    const tones = { place: [440, 660], activate: [660, 990], reject: [220, 130], rotate: [520, 740], group: [330, 880] };
     const frequencies = tones[kind];
     if (!frequencies) return;
     const context = this.context;

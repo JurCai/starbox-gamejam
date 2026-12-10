@@ -1,4 +1,4 @@
-import { capture, match } from '../src/mechanics/photo/PhotoRules.js';
+import { capture, match, rotate } from '../src/mechanics/photo/PhotoRules.js';
 import { PhotoController } from '../src/mechanics/photo/PhotoController.js';
 import { WorldState } from '../src/world/WorldState.js';
 import { SaveStore } from '../src/world/SaveStore.js';
@@ -37,5 +37,15 @@ export function runPhotoChecks() {
   check('v2 保存版本与关卡，不携带 Phaser 对象', store.load().value.levelId === 'fixture' && !('photo' in store.load().value));
   const other = new SaveStore({ ...level, contentVersion: 2 }, storage);
   check('不兼容存档保留原始数据并返回原因', other.load().reason === 'incompatible' && store.load().value.contentVersion === 1);
+  controller.cancel();
+  check('preview 外 Q 无效', !controller.rotate() && controller.mode === 'idle');
+  const turned = rotate(held);
+  check('旋转同步交换宽高与签名', turned.width === 30 && turned.height === 60 && turned.quarterTurns === 1 && turned.pieces[0].width === 30);
+  check('四次旋转回到原始签名', JSON.stringify(rotate(rotate(rotate(turned)))) === JSON.stringify(held));
+  check('错误旋转拒绝', !match(turned, level.targets[0], level.patterns).ok);
+  controller.begin('origin'); controller.down({ x: 0, y: 0 }); controller.up({ x: 60, y: 30 }, 'origin');
+  controller.rotate();
+  const wrongDirection = controller.photo;
+  check('方向错误照片保持 preview 且不改目标', !controller.place({ x: 230, y: 165 }, 'destination').ok && controller.photo === wrongDirection && !state.placedTargets.size);
   return passed;
 }

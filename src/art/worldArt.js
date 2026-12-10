@@ -11,6 +11,13 @@ export function drawMark(graphics, id, x, y, radius, active) {
   graphics.lineStyle(line.outline, mark.color).strokePoints(points, true);
 }
 
+export function drawDirection(g, rect, turns = 0) {
+  const angle = turns * Math.PI / 2, x = rect.x + 16, y = rect.y + 16;
+  const dx = Math.cos(angle), dy = Math.sin(angle);
+  g.lineStyle(line.outline, p.selection).lineBetween(x - dx * 6, y - dy * 6, x + dx * 6, y + dy * 6);
+  g.lineBetween(x + dx * 6, y + dy * 6, x + dx * 2 - dy * 4, y + dy * 2 + dx * 4);
+}
+
 export function drawWorld(scene) {
   if (!scene.worldDirty) return;
   scene.worldDirty = false;
@@ -36,6 +43,7 @@ export function drawWorld(scene) {
     g.lineStyle(visible ? line.outline : line.grid, visible ? p.sourceEdge : p.muted, visible ? 1 : 0.45).strokeRect(r.x, r.y, r.width, r.height);
     if (visible) artImage(scene, 'source', source.id, r, 2);
     drawMark(marks, source.mark ?? source.kind, r.x + r.width / 2, r.y + r.height / 2, 7, visible);
+    if (source.directional && visible) drawDirection(marks, r);
   }
   for (const target of scene.level.targets) {
     const placed = scene.placedTargets.has(target.id);
@@ -48,11 +56,7 @@ export function drawWorld(scene) {
       artImage(scene, placed ? 'surface' : 'gap', `${target.id}/${index}`, r, 2);
       drawMark(marks, piece.mark ?? target.mark ?? piece.kind, r.x + r.width / 2, r.y + r.height / 2, 7, placed);
       // A corner arrow distinguishes the orientation even for symmetric rectangles.
-      const turns = target.accepts[0].quarterTurns;
-      if (turns) {
-        marks.lineStyle(line.outline, p.selection).lineBetween(r.x + 5, r.y + 5, r.x + 15, r.y + 5);
-        marks.lineBetween(r.x + 15, r.y + 5, r.x + 15, r.y + 15);
-      }
+      if (target.directional) drawDirection(marks, r, target.accepts[0].quarterTurns);
     }
   }
   for (const node of scene.nodes) {

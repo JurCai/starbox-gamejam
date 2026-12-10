@@ -10,6 +10,11 @@ export function normalize(pieces) {
   const box = bounds(pieces);
   return { pieces: pieces.map(piece => ({ ...piece, x: piece.x - box.x, y: piece.y - box.y })), width: box.width, height: box.height };
 }
+export function rotate(photo) {
+  const pieces = photo.pieces.map(piece => ({ ...piece, x: photo.height - piece.y - piece.height,
+    y: piece.x, width: piece.height, height: piece.width }));
+  return { ...photo, ...normalize(pieces), quarterTurns: (photo.quarterTurns + 1) % 4 };
+}
 export function capture(frame, room, sources, state, maxPieces = 1) {
   const available = sources.filter(source => source.room === room && requirementsMet(source.when, state));
   const touched = available.filter(source => overlaps(frame, source.rect));
@@ -19,7 +24,7 @@ export function capture(frame, room, sources, state, maxPieces = 1) {
   if (partial.length) return { ok: false, reason: 'partial', rects: partial.map(source => source.rect) };
   if (touched.length > maxPieces) return { ok: false, reason: 'count', pieceCount: touched.length };
   const shape = normalize(touched.map(source => ({ kind: source.kind, mark: source.mark, ...source.rect })));
-  return { ok: true, photo: { ...shape, quarterTurns: 0, originRoom: room, sourceIds: touched.map(source => source.id) } };
+  return { ok: true, photo: { ...shape, quarterTurns: 0, originRoom: room, directional: touched.some(source => source.directional), sourceIds: touched.map(source => source.id) } };
 }
 const close = (a, b) => Math.abs(a - b) <= 2;
 export function samePattern(left, right) {

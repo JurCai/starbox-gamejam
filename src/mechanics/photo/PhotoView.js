@@ -1,5 +1,5 @@
 import { palette, line, opacity } from '../../art/style.js';
-import { drawMark } from '../../art/worldArt.js';
+import { drawMark, drawDirection } from '../../art/worldArt.js';
 import { artImage } from '../../art/assets.js';
 
 export class PhotoView {
@@ -11,6 +11,7 @@ export class PhotoView {
       graphic.fillStyle(palette.surface).fillRect(piece.x, piece.y, piece.width, piece.height);
       graphic.lineStyle(line.outline, palette.surfaceEdge).strokeRect(piece.x + 2, piece.y + 2, piece.width - 4, piece.height - 4);
       drawMark(graphic, piece.mark ?? piece.kind, piece.x + piece.width / 2, piece.y + piece.height / 2, 7, true);
+      if (photo.directional) drawDirection(graphic, piece, photo.quarterTurns);
     }
     const texture = this.scene.add.renderTexture(0, 0, photo.width, photo.height).setOrigin(0).setDepth(5);
     texture.draw(graphic).render();

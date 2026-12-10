@@ -1,4 +1,4 @@
-import { capture, placement } from './PhotoRules.js';
+import { capture, placement, rotate } from './PhotoRules.js';
 
 export class PhotoController {
   constructor(level, state) { this.level = level; this.state = state; this.cancel(); }
@@ -28,5 +28,10 @@ export class PhotoController {
     const result = placement(this.photo, point, room, this.level, this.state);
     if (result.ok) { this.state.place(result.target.id); this.cancel(); }
     return result;
+  }
+  rotate() {
+    if (this.mode !== 'preview' || !this.photo) return false;
+    this.photo = rotate(this.photo);
+    return true;
   }
 }

@@ -85,7 +85,7 @@ export class WorldScene extends LabScene {
       this.setInstructions('探索完成。点击“导出试玩记录”保存本局数据，或“新游戏”重新开始。');
       this.showCompletionOverlay();
     }
-    this.worldKeys = this.input.keyboard?.addKeys('V') ?? { V: {} };
+    this.worldKeys = this.input.keyboard?.addKeys('V,Q') ?? { V: {}, Q: {} };
     this.updateTutorial();
     this.input.on('pointerdown', pointer => this.pointerDown(this.worldPoint(pointer)));
     this.input.on('pointermove', pointer => this.pointerMove(this.worldPoint(pointer)));
@@ -228,6 +228,17 @@ export class WorldScene extends LabScene {
   ensureSafePlayer() {
     const safe = this.geometry.safePosition(this.player, this.geometry.roomAt(this.player)?.id ?? this.level.spawn.room);
     this.player.setPosition(safe.x, safe.y);
+  }
+  rotatePhoto() {
+    if (!this.level.photo?.rotation || !this.photoController.rotate()) return false;
+    const photo = this.photoController.photo;
+    this.photo = { ...photo, texture: this.photoView.show(photo) };
+    this.photoView.update(this.photo, this.cursor, true);
+    sound.play('rotate');
+    this.rotationLearned = true;
+    this.log('photo-rotated', { quarterTurns: photo.quarterTurns });
+    this.setStatus(`↻ 已转向 ${photo.quarterTurns * 90}°。观察箭头方向与目标轮廓；Q 再转，F 取消。`);
+    return true;
   }
 
   activateNearby() {
@@ -415,6 +426,7 @@ export class WorldScene extends LabScene {
     if (Phaser.Input.Keyboard.JustDown(this.keys.E)) this.activateNearby();
     if (Phaser.Input.Keyboard.JustDown(this.keys.F)) this.beginCapture();
     if (Phaser.Input.Keyboard.JustDown(this.worldKeys.V)) this.toggleReplay();
+    if (Phaser.Input.Keyboard.JustDown(this.worldKeys.Q)) this.rotatePhoto();
     if (Phaser.Input.Keyboard.JustDown(this.keys.ESC)) this.scene.start('Menu');
     this.freezeMovement = this.mode === 'framing' || this.mode === 'selecting';
     const node = this.currentNode();
