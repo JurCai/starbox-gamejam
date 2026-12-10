@@ -12,9 +12,9 @@
 python -m http.server 8000
 ```
 
-打开 `http://localhost:8000/` 或 `http://localhost:8000/index.html`。旧链接 `game.html` 会转到新入口。GitHub Pages 启用后，每次 `master` 推送会自动发布游戏静态文件，入口为站点根路径 `index.html`。首次启用需在 GitHub 仓库 Settings → Pages → Build and deployment 中选择 **GitHub Actions**，之后可从 Actions 查看发布状态与公网链接。
+打开 `http://localhost:8000/` 或 `http://localhost:8000/index.html`。旧链接 `game.html` 会转到新入口。公网试玩：[jurcai.github.io/starbox-gamejam](https://jurcai.github.io/starbox-gamejam/)。仓库已公开并启用 GitHub Actions Pages，每次 `master` 推送会自动发布游戏静态文件，以 `index.html` 为入口。以 Actions 中部署成功、对应资源内容更新为发布完成依据。
 
-Pages 需要仓库与账号套餐支持。免费套餐的私有仓库无法启用 Pages，需将仓库公开或升级到支持私有仓库 Pages 的套餐。`Configure Pages` 的 404 可能表示站点尚未启用，应检查 Pages 设置及套餐。工作流发布目录为 `_site`，包含游戏入口、`src/`、`levels/` 和 `vendor/`。
+工作流发布目录为 `_site`，包含游戏入口、`src/`、`levels/`、`vendor/` 和 `assets/`。文档与测试工具不进入站点。免费套餐私有仓库不支持 Pages；若以后改回私有，需先确认套餐支持。
 
 Phaser 引擎单独冒烟页保留在 `tools/engine_smoke.html`。自动化逻辑检查在 `tools/logic_checks.html`。
 
@@ -27,6 +27,24 @@ Phaser 引擎单独冒烟页保留在 `tools/engine_smoke.html`。自动化逻�
 - 门上不同形状与颜色的刻印对应依赖，暗点表示尚未满足的条件。
 - R 重置当前房间的照片谜题，已激活锚点保留。顶部“新游戏”清空进度，“继续世界”读取最近检查点。
 - Tab 显示或隐藏 FPS 调试信息。点击“导出试玩记录”下载 JSON，再交给 `tools/playtest_report.py` 汇总核心指标。
+- F 也可取消取景或手中的照片；取景失败会退出框选并恢复移动。A 房五步图形引导随进度点亮。
+- M 或顶部声音按钮静音，偏好保存在本机。放置、激活和拒绝各有程序化短音，首次键鼠操作后启用。
+- 终局按 V 或点“重看双序”切换空间路线与因果链回放。
+- F9 切换截图模式，隐藏页面操作栏、说明、状态、引导、调试与画布回放/HUD，再按恢复。保留布局与原有调试/回放状态。建议桌面视口至少 1280×720，截取游戏画布区域；触控和进一步适配留待 Phase 3。
+
+## 美术替换管线
+
+`src/art/style.js` 集中配色、线宽、透明度和节点形状/颜色；`worldArt.js` 绘制世界，`replay.js` 绘制终局。节点与门上的同源刻印始终保留在素材上层。
+
+`assets/manifest.json` 的 `images` 中，每个键有 `path`、`width`、`height`、`bytes`。路径从站点根入口相对解析，只接受 `assets/` 内的文件。`path: null` 或素材未加载时使用程序化几何。加载失败仍可玩；制作素材时请修正无效路径，以避免网络 404。
+
+替换键：`floor`、`wall`、`source`、`surface`、`gap`、`anchor`、`anchorActive`、`doorOpen`、`doorLocked`、`photoFrame`。例如把地板文件放进 assets 后，仅修改对应条目：
+
+```json
+"floor": { "path": "assets/floor.png", "width": 200, "height": 300, "bytes": 12345 }
+```
+
+示例尺寸与体积应改成实际文件信息。图像按目标区域拉伸；墙体和照片框应使用透明中部。素材只替换外观，碰撞与关卡仍由 JSON 决定。保持全部发布文件小于 10 MB。
 
 ## Phase 0 回归原型
 
@@ -61,8 +79,15 @@ python tools/playtest_report.py starbox-playtest.json
 
 打开 `http://localhost:8000/tools/logic_checks.html` 可运行灰盒与正式世界逻辑检查。该页调用实际场景代码，绘制接口使用桩对象，覆盖取景器、缩放、拓扑路径及正式世界的照片裂隙、门控与检查点。画面、引擎场景生命周期、实际键鼠输入与性能仍需在游戏入口验证。
 
+Phase 2 自动回归为 49 项场景逻辑 + 1 项入口 HTTP 检查，共 50 项。首次碰壁 `firstImpactMs` 取首次撞锁门或取景被拒的游戏内累计毫秒，`firstImpactKind` 标识来源；从未触发时为 null。旧日志仍可汇总。
+
+真实引擎验收页：`http://localhost:8000/tools/runtime_checks.html`。先关闭其他同源游戏标签页，以免它们同时写检查点；保持测试页前台。它会临时保存并恢复本机进度，检查 20 轮取景/替换/取消/放置/重置及场景重启后的 Phaser 纹理计数，随后采样 600 帧，显示 JSON 结果。桩对象检查不能代替这项 GPU/引擎检查。
+
+冷缓存首屏须在浏览器开发工具 Network 中禁用缓存后刷新实际游戏入口，本地和 Pages 各测一次。页面首个 World 渲染帧记录为 `performance.getEntriesByName('starbox-cold-start')[0].duration`（毫秒，包含引擎、模块、关卡加载）。首屏目标 ≤5000 ms；FPS 目标为核显设备稳定 60，需记录设备与浏览器。
+
 ## 当前已知问题
 
 - 取景器原型用 RenderTexture 承载程序化的表面层，照片只能实体化表面，不复制玩家或机关。
-- 本次浏览器工具因无法核验 Edge 当前地址而停止验证，画面、实际键鼠操作、重置、FPS ≥58 以及输入延迟 <100ms 的实机验收仍待完成。代码逻辑和本地 HTTP 资源加载检查已通过。
-- Phase 0 的详细完成项、验证依据和待验项目见 `docs/PHASE0_REPORT.md`。
+- Phase 1 已通过的实机结果见 `docs/PHASE1_ACCEPTANCE.md`，不作为 Phase 2 性能证据。
+- Phase 2 浏览器控制因网址核验失败停止；本地/Pages 冷首屏、核显 FPS、真实纹理 20 轮、音效听感及新玩家无说明首次放置+激活仍待实机验收。当前代码与自动化结果见 `docs/PHASE2_REPORT.md`。
+- 当前产物为可玩 Demo 打磨版。Phase 0 历史结果保留在 `docs/PHASE0_REPORT.md`。
