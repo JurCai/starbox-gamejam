@@ -14,3 +14,11 @@ export function updateTutorial(scene) {
     step.dataset.state = index < scene.tutorialProgress ? 'done' : index === scene.tutorialProgress ? 'current' : 'pending';
   });
 }
+
+export function showHint(scene, event, room) {
+  scene.hintsShown ??= new Set();
+  const hint = scene.level.tutorial?.hints?.find(hint => hint.event === event && hint.room === room && !scene.hintsShown.has(hint.key));
+  if (!hint || (hint.key === 'rotate' && scene.rotationLearned)) return;
+  scene.hintsShown.add(hint.key);
+  scene.setStatus(hint.text);
+}

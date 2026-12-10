@@ -1,7 +1,7 @@
 import { LabScene } from '../core/LabScene.js';
 import { contains, footprint, overlaps } from '../core/geometry.js';
 
-import { palette, nodeMarks as NODE_MARKS, cssColor, line, opacity } from '../art/style.js';
+import { palette, nodeMark, cssColor } from '../art/style.js';
 import { drawWorld, drawWorldFeedback } from '../art/worldArt.js';
 import { sound } from '../core/sound.js';
 import { showReplay, hideReplay } from '../art/replay.js';
@@ -12,7 +12,7 @@ import { CollisionWorld } from '../world/CollisionWorld.js';
 import { SaveStore } from '../world/SaveStore.js';
 import { requirementsMet } from '../world/Requirements.js';
 import { recordEvent, runSnapshot, runFields } from '../world/PlaytestRecorder.js';
-import { updateTutorial } from '../ui/Tutorial.js';
+import { updateTutorial, showHint } from '../ui/Tutorial.js';
 import { PhotoController } from '../mechanics/photo/PhotoController.js';
 import { PhotoView } from '../mechanics/photo/PhotoView.js';
 
@@ -63,6 +63,9 @@ export class WorldScene extends LabScene {
     this.replayVisible = false;
     this.footprintReordered = false;
     this.lastRoomId = null;
+    this.beatsShown = new Set();
+    this.hintsShown = new Set();
+    this.rotationLearned = false;
     this.lastCheckpointAt = 0;
     this.rejection = null;
 
@@ -200,6 +203,7 @@ export class WorldScene extends LabScene {
     this.log('photo-captured', { originRoom: this.photo.originRoom, sourceIds: this.photo.sourceIds, pieceCount: this.photo.pieces.length });
     if (this.photo.pieces.length > 1) sound.play('group');
     this.setStatus('照片已生成，可携带离开房间。观察同源刻印与裂隙轮廓，点击放置；F 取消。');
+    showHint(this, 'preview', this.geometry.roomAt(this.player)?.id);
   }
   captureMessage(result) {
     return { empty: '没有完整框住可用片段。按 F 重试。', partial: '片段边缘被截断。按 F 重试，将高亮片段完整纳入取景框。',
@@ -277,11 +281,11 @@ export class WorldScene extends LabScene {
   showCausalPulse(node) {
     const unlocked = this.doors.filter(door => door.requires.includes(node.id));
     for (const door of unlocked) {
-      const marker = this.add.circle(node.anchor.x, node.anchor.y, 7, NODE_MARKS[node.id].color).setDepth(30);
+      const marker = this.add.circle(node.anchor.x, node.anchor.y, 7, nodeMark(node.mark ?? node.id).color).setDepth(30);
       const doorX = door.rect.x + door.rect.width / 2;
       this.tweens.chain({ targets: marker, tweens: [
-        { x: node.anchor.x, y: this.corridor.y - 20, duration: 350, ease: 'Sine.easeInOut' },
-        { x: doorX, y: this.corridor.y - 20, duration: 450, ease: 'Sine.easeInOut' },
+        { x: node.anchor.x, y: door.rect.y + door.rect.height / 2, duration: 350, ease: 'Sine.easeInOut' },
+        { x: doorX, y: door.rect.y + door.rect.height / 2, duration: 450, ease: 'Sine.easeInOut' },
         { y: door.rect.y + door.rect.height / 2, duration: 250, alpha: 0.2, onComplete: () => marker.destroy() },
       ] });
     }
@@ -290,7 +294,7 @@ export class WorldScene extends LabScene {
   showFootprintReorder() {
     this.footprintReordered = true;
     const marks = this.activatedOrder.map((id, index) => {
-      const mark = this.add.circle(this.player.x, this.player.y, 13, NODE_MARKS[id].color).setDepth(40);
+      const mark = this.add.circle(this.player.x, this.player.y, 13, nodeMark(id).color).setDepth(40);
       const label = this.add.text(this.player.x - 5, this.player.y - 7, id, { color: cssColor(palette.background), fontSize: '14px' }).setDepth(41);
       this.tweens.add({ targets: [mark, label], x: 170 + index * 54, y: 660, duration: 450, yoyo: true, hold: 900,
         onComplete: () => mark.destroy() });
@@ -304,7 +308,7 @@ export class WorldScene extends LabScene {
   completeWorld() {
     this.completed = true;
     this.completedAt = Date.now();
-    this.log('world-completed', { durationMs: this.elapsedMs });
+    this.log('world-completed', { completionNode: this.level.completionNode, durationMs: this.elapsedMs });
     this.setStatus(this.level.completionText);
     this.setInstructions('探索完成。点击“导出试玩记录”保存本局数据，或“新游戏”重新开始。');
     this.showCompletionOverlay();
@@ -435,6 +439,7 @@ export class WorldScene extends LabScene {
       this.lastRoomId = node.id;
       this.log('room-entered', { node: node.id, room: node.roomId });
       this.triggerBeats('enter', node.roomId);
+      showHint(this, 'enter', node.roomId);
       this.saveCheckpoint();
     }
     this.photoView.update(this.photo, this.cursor, this.mode === 'preview');

@@ -1,17 +1,17 @@
 {
   "schemaVersion": 2,
   "id": "expansion",
-  "contentVersion": 1,
+  "contentVersion": 2,
   "world": {
     "width": 1400,
-    "height": 800
+    "height": 1440
   },
   "spawn": {
     "room": "A",
     "x": 160,
     "y": 478
   },
-  "completionNode": "E",
+  "completionNode": "H",
   "rooms": [
     {
       "id": "A",
@@ -132,6 +132,78 @@
           "height": 40
         }
       ]
+    },
+    {
+      "id": "F",
+      "rect": {
+        "x": 180,
+        "y": 940,
+        "width": 320,
+        "height": 420
+      },
+      "story": [
+        "方向改变，片段仍记得自己的轮廓。"
+      ],
+      "entry": {
+        "x": 340,
+        "y": 920
+      },
+      "regions": [
+        {
+          "x": 310,
+          "y": 900,
+          "width": 60,
+          "height": 40
+        }
+      ]
+    },
+    {
+      "id": "H",
+      "rect": {
+        "x": 550,
+        "y": 940,
+        "width": 320,
+        "height": 420
+      },
+      "story": [
+        "两束光在这里显影。它们的关系，也需要转过一个方向。"
+      ],
+      "entry": {
+        "x": 710,
+        "y": 920
+      },
+      "regions": [
+        {
+          "x": 680,
+          "y": 900,
+          "width": 60,
+          "height": 40
+        }
+      ]
+    },
+    {
+      "id": "G",
+      "rect": {
+        "x": 920,
+        "y": 940,
+        "width": 320,
+        "height": 420
+      },
+      "story": [
+        "留在画面里的，不只是片段，还有它们之间的距离。"
+      ],
+      "entry": {
+        "x": 1080,
+        "y": 920
+      },
+      "regions": [
+        {
+          "x": 1050,
+          "y": 900,
+          "width": 60,
+          "height": 40
+        }
+      ]
     }
   ],
   "nodes": [
@@ -210,6 +282,52 @@
         "D.bridge-2"
       ],
       "mark": "D"
+    },
+    {
+      "id": "F",
+      "room": "F",
+      "deps": [
+        "E"
+      ],
+      "requiredTargets": [
+        "F.turn"
+      ],
+      "mark": "F",
+      "anchor": {
+        "x": 440,
+        "y": 1150
+      }
+    },
+    {
+      "id": "H",
+      "room": "H",
+      "deps": [
+        "F",
+        "G"
+      ],
+      "requiredTargets": [
+        "H.stitch"
+      ],
+      "mark": "H",
+      "anchor": {
+        "x": 800,
+        "y": 1020
+      }
+    },
+    {
+      "id": "G",
+      "room": "G",
+      "deps": [
+        "E"
+      ],
+      "requiredTargets": [
+        "G.pair"
+      ],
+      "mark": "G",
+      "anchor": {
+        "x": 1180,
+        "y": 1020
+      }
     }
   ],
   "sources": [
@@ -314,6 +432,94 @@
       "when": {
         "anchors": [
           "D"
+        ]
+      }
+    },
+    {
+      "id": "F.bar",
+      "room": "F",
+      "kind": "turn-bar",
+      "rect": {
+        "x": 200,
+        "y": 980,
+        "width": 200,
+        "height": 40
+      },
+      "mark": "F",
+      "directional": true
+    },
+    {
+      "id": "G.alpha",
+      "room": "G",
+      "kind": "paired",
+      "rect": {
+        "x": 960,
+        "y": 1120,
+        "width": 40,
+        "height": 40
+      },
+      "mark": "G",
+      "directional": false
+    },
+    {
+      "id": "G.beta",
+      "room": "G",
+      "kind": "paired",
+      "rect": {
+        "x": 1160,
+        "y": 1200,
+        "width": 40,
+        "height": 40
+      },
+      "mark": "G",
+      "directional": false
+    },
+    {
+      "id": "G.decoy",
+      "room": "G",
+      "kind": "paired",
+      "rect": {
+        "x": 960,
+        "y": 1280,
+        "width": 40,
+        "height": 40
+      },
+      "mark": "G",
+      "directional": false
+    },
+    {
+      "id": "H.from-F",
+      "room": "H",
+      "kind": "final-f",
+      "rect": {
+        "x": 590,
+        "y": 1200,
+        "width": 80,
+        "height": 40
+      },
+      "mark": "F",
+      "directional": true,
+      "when": {
+        "anchors": [
+          "F"
+        ]
+      }
+    },
+    {
+      "id": "H.from-G",
+      "room": "H",
+      "kind": "final-g",
+      "rect": {
+        "x": 730,
+        "y": 1280,
+        "width": 40,
+        "height": 40
+      },
+      "mark": "G",
+      "directional": true,
+      "when": {
+        "anchors": [
+          "G"
         ]
       }
     }
@@ -437,6 +643,57 @@
           "quarterTurns": 0
         }
       ]
+    },
+    {
+      "id": "F.turn",
+      "room": "F",
+      "rect": {
+        "x": 350,
+        "y": 1040,
+        "width": 40,
+        "height": 200
+      },
+      "accepts": [
+        {
+          "pattern": "F.turn.pattern",
+          "quarterTurns": 1
+        }
+      ],
+      "directional": true
+    },
+    {
+      "id": "G.pair",
+      "room": "G",
+      "rect": {
+        "x": 960,
+        "y": 980,
+        "width": 240,
+        "height": 120
+      },
+      "accepts": [
+        {
+          "pattern": "G.pair.pattern",
+          "quarterTurns": 0
+        }
+      ],
+      "directional": false
+    },
+    {
+      "id": "H.stitch",
+      "room": "H",
+      "rect": {
+        "x": 650,
+        "y": 990,
+        "width": 120,
+        "height": 180
+      },
+      "accepts": [
+        {
+          "pattern": "H.stitch.pattern",
+          "quarterTurns": 1
+        }
+      ],
+      "directional": true
     }
   ],
   "patterns": {
@@ -523,6 +780,58 @@
           "mark": "D"
         }
       ]
+    },
+    "F.turn.pattern": {
+      "pieces": [
+        {
+          "kind": "turn-bar",
+          "mark": "F",
+          "x": 0,
+          "y": 0,
+          "width": 40,
+          "height": 200
+        }
+      ]
+    },
+    "G.pair.pattern": {
+      "pieces": [
+        {
+          "kind": "paired",
+          "mark": "G",
+          "x": 0,
+          "y": 0,
+          "width": 40,
+          "height": 40
+        },
+        {
+          "kind": "paired",
+          "mark": "G",
+          "x": 200,
+          "y": 80,
+          "width": 40,
+          "height": 40
+        }
+      ]
+    },
+    "H.stitch.pattern": {
+      "pieces": [
+        {
+          "kind": "final-f",
+          "mark": "F",
+          "x": 80,
+          "y": 0,
+          "width": 40,
+          "height": 80
+        },
+        {
+          "kind": "final-g",
+          "mark": "G",
+          "x": 0,
+          "y": 140,
+          "width": 40,
+          "height": 40
+        }
+      ]
     }
   },
   "floors": [
@@ -591,14 +900,81 @@
       "y": 460,
       "width": 60,
       "height": 40
+    },
+    {
+      "x": 140,
+      "y": 800,
+      "width": 1140,
+      "height": 100
+    },
+    {
+      "x": 630,
+      "y": 600,
+      "width": 60,
+      "height": 200
+    },
+    {
+      "x": 180,
+      "y": 940,
+      "width": 320,
+      "height": 420
+    },
+    {
+      "x": 310,
+      "y": 900,
+      "width": 60,
+      "height": 40
+    },
+    {
+      "x": 550,
+      "y": 940,
+      "width": 320,
+      "height": 420
+    },
+    {
+      "x": 680,
+      "y": 900,
+      "width": 60,
+      "height": 40
+    },
+    {
+      "x": 920,
+      "y": 940,
+      "width": 320,
+      "height": 420
+    },
+    {
+      "x": 1050,
+      "y": 900,
+      "width": 60,
+      "height": 40
     }
   ],
-  "walls": [],
+  "walls": [
+    {
+      "x": 350,
+      "y": 940,
+      "width": 40,
+      "height": 100
+    },
+    {
+      "x": 350,
+      "y": 1240,
+      "width": 40,
+      "height": 120
+    }
+  ],
   "corridors": [
     {
       "x": 40,
       "y": 500,
       "width": 1280,
+      "height": 100
+    },
+    {
+      "x": 140,
+      "y": 800,
+      "width": 1140,
       "height": 100
     }
   ],
@@ -666,18 +1042,95 @@
         "width": 60,
         "height": 40
       }
+    },
+    {
+      "id": "lower-connection",
+      "to": "lower",
+      "requires": [
+        "E"
+      ],
+      "rect": {
+        "x": 630,
+        "y": 600,
+        "width": 60,
+        "height": 40
+      }
+    },
+    {
+      "id": "door-F",
+      "to": "F",
+      "requires": [
+        "E"
+      ],
+      "rect": {
+        "x": 310,
+        "y": 900,
+        "width": 60,
+        "height": 40
+      }
+    },
+    {
+      "id": "door-H",
+      "to": "H",
+      "requires": [
+        "F",
+        "G"
+      ],
+      "rect": {
+        "x": 680,
+        "y": 900,
+        "width": 60,
+        "height": 40
+      }
+    },
+    {
+      "id": "door-G",
+      "to": "G",
+      "requires": [
+        "E"
+      ],
+      "rect": {
+        "x": 1050,
+        "y": 900,
+        "width": 60,
+        "height": 40
+      }
     }
   ],
   "photo": {
-    "maxPieces": 1
+    "maxPieces": 2,
+    "rotation": true
   },
   "tutorial": {
     "room": "A",
     "node": "A",
     "targets": [
       "A.bridge"
+    ],
+    "hints": [
+      {
+        "room": "F",
+        "event": "preview",
+        "text": "↻ 轮廓的箭头指向不同方向。持照片时按 Q 转向。",
+        "key": "rotate"
+      },
+      {
+        "room": "G",
+        "event": "enter",
+        "text": "▧ 一次取景最多两片，片段之间的距离也会留下。",
+        "key": "group"
+      }
     ]
   },
-  "beats": [],
-  "completionText": "两条因果在中继核相遇。五房增强版探索完成。"
+  "beats": [
+    {
+      "id": "relay",
+      "event": "activation",
+      "anchors": [
+        "E"
+      ],
+      "text": "出口并不在世界之外。它只是另一段顺序的入口。"
+    }
+  ],
+  "completionText": "世界没有回到唯一的顺序。它只是重新学会继续。"
 }

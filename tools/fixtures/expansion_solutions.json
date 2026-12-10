@@ -160,11 +160,83 @@
         "y": 250.0
       },
       "quarterTurns": 0
+    },
+    "F.turn": {
+      "originRoom": "F",
+      "fromPoint": {
+        "x": 280,
+        "y": 1000
+      },
+      "frame": {
+        "x": 200,
+        "y": 980,
+        "width": 200,
+        "height": 40
+      },
+      "target": "F.turn",
+      "placeFrom": {
+        "x": 330,
+        "y": 1100
+      },
+      "point": {
+        "x": 370,
+        "y": 1140
+      },
+      "quarterTurns": 1
+    },
+    "G.pair": {
+      "originRoom": "G",
+      "fromPoint": {
+        "x": 1080,
+        "y": 1150
+      },
+      "frame": {
+        "x": 960,
+        "y": 1120,
+        "width": 240,
+        "height": 120
+      },
+      "target": "G.pair",
+      "placeFrom": {
+        "x": 1080,
+        "y": 1140
+      },
+      "point": {
+        "x": 1080,
+        "y": 1040
+      },
+      "quarterTurns": 0
+    },
+    "H.stitch": {
+      "originRoom": "H",
+      "fromPoint": {
+        "x": 700,
+        "y": 1220
+      },
+      "frame": {
+        "x": 590,
+        "y": 1200,
+        "width": 180,
+        "height": 120
+      },
+      "target": "H.stitch",
+      "placeFrom": {
+        "x": 700,
+        "y": 1200
+      },
+      "point": {
+        "x": 710,
+        "y": 1080
+      },
+      "quarterTurns": 1
     }
   },
   "orders": [
-    "ABCDE",
-    "ABDCE",
-    "ADBCE"
+    "ABCDEFGH",
+    "ABCDEGFH",
+    "ABDCEFGH",
+    "ABDCEGFH",
+    "ADBCEFGH",
+    "ADBCEGFH"
   ]
 }
