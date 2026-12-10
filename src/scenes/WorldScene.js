@@ -2,7 +2,7 @@ import { LabScene } from '../core/LabScene.js';
 import { contains, footprint, overlaps } from '../core/geometry.js';
 
 import { palette, nodeMarks as NODE_MARKS, cssColor, line, opacity } from '../art/style.js';
-import { drawWorld } from '../art/worldArt.js';
+import { drawWorld, drawWorldFeedback } from '../art/worldArt.js';
 import { sound } from '../core/sound.js';
 import { showReplay, hideReplay } from '../art/replay.js';
 import { artImage } from '../art/assets.js';
@@ -32,8 +32,12 @@ export class WorldScene extends LabScene {
     this.cursor = { x: this.player.x, y: this.player.y };
     this.photo = null;
     this.artSprites = new Map();
+    this.markGraphics = this.add.graphics().setDepth(4);
+    this.feedbackGraphics = this.add.graphics().setDepth(7);
+    this.worldDirty = true;
     this.storyShown = false;
     this.tutorialProgress = 0;
+    this.lastTutorialProgress = null;
     this.replayObjects = [];
     this.replayVisible = false;
     this.footprintReordered = false;
@@ -78,7 +82,7 @@ export class WorldScene extends LabScene {
       }
     });
     this.events.once('shutdown', () => {
-      this.photo?.texture.destroy();
+      this.disposePhoto();
       this.artSprites.clear();
       hideReplay(this);
       const tutorial = globalThis.document?.getElementById('tutorial');
@@ -102,6 +106,14 @@ export class WorldScene extends LabScene {
     const openGaps = this.gapTargets.filter(target => this.placedTargets.has(target.id));
     this.walls = [...closedDoors, ...this.gapTargets.filter(target => !this.placedTargets.has(target.id))];
     this.surfaces = openGaps;
+    this.worldDirty = true;
+  }
+
+  disposePhoto() {
+    const photo = this.photo;
+    this.photo = null;
+    photo?.texture.destroy();
+    this.artSprites?.get('photoFrame/preview')?.setVisible(false);
   }
 
   currentNode() {
@@ -147,7 +159,7 @@ export class WorldScene extends LabScene {
     const graphic = this.make.graphics({ x: 0, y: 0 }, false);
     graphic.fillStyle(palette.surface).fillRect(0, 0, captured.width, captured.height);
     graphic.lineStyle(line.outline, palette.surfaceEdge).strokeRect(2, 2, captured.width - 4, captured.height - 4);
-    this.photo?.texture.destroy();
+    this.disposePhoto();
     const texture = this.add.renderTexture(0, 0, captured.width, captured.height).setOrigin(0).setDepth(5);
     texture.draw(graphic).render();
     graphic.destroy();
@@ -170,9 +182,7 @@ export class WorldScene extends LabScene {
     this.placedTargets.add(target.id);
     this.surfaces = [];
     this.syncWalls();
-    this.photo.texture.setVisible(false);
-    this.photo.texture.destroy();
-    this.photo = null;
+    this.disposePhoto();
     this.mode = 'idle';
     this.feedback('照片表面已归位。', 'place', point);
     this.tutorialProgress = Math.max(this.tutorialProgress, 4);
@@ -279,8 +289,7 @@ export class WorldScene extends LabScene {
     if (this.mode !== 'idle') {
       this.mode = 'idle';
       this.freezeMovement = false;
-      this.photo?.texture.destroy();
-      this.photo = null;
+      this.disposePhoto();
       this.setStatus('取景已取消，可以继续移动。按 F 重新取景。');
       return false;
     }
@@ -303,6 +312,8 @@ export class WorldScene extends LabScene {
     if (this.currentNode()?.id === 'A') this.tutorialProgress = Math.max(this.tutorialProgress, 1);
     if (this.placedTargets.has('A-bridge')) this.tutorialProgress = Math.max(this.tutorialProgress, 4);
     if (a.active) this.tutorialProgress = 5;
+    if (this.lastTutorialProgress === this.tutorialProgress) return;
+    this.lastTutorialProgress = this.tutorialProgress;
     tutorial.hidden = a.active;
     [...tutorial.children].forEach((step, index) => {
       step.dataset.state = index < this.tutorialProgress ? 'done' : index === this.tutorialProgress ? 'current' : 'pending';
@@ -358,8 +369,7 @@ export class WorldScene extends LabScene {
     const puzzle = this.puzzles.get(node.id);
     if (puzzle) for (const target of puzzle.targets) this.placedTargets.delete(target.id);
     this.surfaces = [];
-    this.photo?.texture.destroy();
-    this.photo = null;
+    this.disposePhoto();
     this.mode = 'idle';
     this.syncWalls();
     this.player.setPosition(node.room.x + node.room.width / 2, this.corridor.y - 22);
@@ -393,7 +403,6 @@ export class WorldScene extends LabScene {
     if (Phaser.Input.Keyboard.JustDown(this.worldKeys.V)) this.toggleReplay();
     if (Phaser.Input.Keyboard.JustDown(this.keys.ESC)) this.scene.start('Menu');
     this.freezeMovement = this.mode === 'framing' || this.mode === 'selecting';
-    this.syncWalls();
     const node = this.currentNode();
     if (node && node.id !== this.lastRoomId) {
       this.lastRoomId = node.id;
@@ -427,6 +436,7 @@ export class WorldScene extends LabScene {
 
   draw() {
     drawWorld(this);
+    drawWorldFeedback(this);
     if (this.photo && this.mode === 'preview') {
       artImage(this, 'photoFrame', 'preview', { x: this.cursor.x - this.photo.width / 2,
         y: this.cursor.y - this.photo.height / 2, width: this.photo.width, height: this.photo.height }, 6);

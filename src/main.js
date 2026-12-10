@@ -26,7 +26,7 @@ class Boot extends Phaser.Scene {
   }
 }
 
-const game = new Phaser.Game({
+export const game = new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'game',
   width: 1120,
@@ -70,5 +70,13 @@ const game = new Phaser.Game({
       });
     },
   },
+});
+
+// Includes engine/module/level loading, ending at the first rendered World frame.
+game.events.on('postrender', function firstWorldFrame() {
+  if (!game.scene.isActive('World')) return;
+  performance.mark('starbox-first-frame');
+  performance.measure('starbox-cold-start', { start: 0, end: 'starbox-first-frame' });
+  game.events.off('postrender', firstWorldFrame);
 });
 

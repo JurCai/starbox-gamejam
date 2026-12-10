@@ -126,6 +126,7 @@ export function runLogicChecks(level) {
 
 function makeWorldScene(level, saved = null) {
   const scene = new WorldScene();
+  scene.testTextures = new Set();
   scene.world = { width: 1400, height: 800 };
   scene.floors = [];
   scene.walls = [];
@@ -140,7 +141,12 @@ function makeWorldScene(level, saved = null) {
     circle: (x, y) => drawable(x, y),
     text: (x, y) => drawable(x, y),
     rectangle: (x, y) => drawable(x, y),
-    renderTexture: () => drawable(),
+    renderTexture: () => {
+      const texture = drawable();
+      scene.testTextures.add(texture);
+      texture.destroy = () => { texture.destroyed = true; scene.testTextures.delete(texture); };
+      return texture;
+    },
   };
   scene.make = { graphics: () => drawable() };
   scene.tweens = { add() {}, chain() {} };
@@ -230,6 +236,32 @@ export function runWorldLogicChecks(level) {
   capture.pointerDown({ x: 50, y: 50 });
   capture.pointerUp({ x: 80, y: 80 });
   check('空白框选退出取景并给出重试反馈', capture.mode === 'idle' && !capture.freezeMovement && !!capture.rejection);
+
+  const lifecycle = makeWorldScene(level);
+  lifecycle.player.setPosition(160, 420);
+  const source = lifecycle.puzzles.get('A').sources[0];
+  const take = () => {
+    lifecycle.mode = 'framing';
+    lifecycle.pointerDown(source);
+    lifecycle.pointerUp({ x: source.x + source.width, y: source.y + source.height });
+  };
+  for (let index = 0; index < 20; index++) {
+    lifecycle.player.setPosition(160, 420);
+    take();
+    const old = lifecycle.photo.texture;
+    take();
+    if (!old.destroyed || lifecycle.testTextures.size !== 1) throw new Error('替换路径泄漏照片对象');
+    lifecycle.beginCapture();
+    if (lifecycle.testTextures.size) throw new Error('取消路径泄漏照片对象');
+    take();
+    if (!lifecycle.placePhoto({ x: 160, y: 340 }) || lifecycle.testTextures.size) throw new Error('放置路径泄漏照片对象');
+    lifecycle.resetCurrentRoom();
+    lifecycle.player.setPosition(160, 420);
+    take();
+    lifecycle.resetCurrentRoom();
+    if (lifecycle.testTextures.size) throw new Error('重置路径泄漏照片对象');
+  }
+  check('连续 20 轮替换/取消/放置/重置均销毁照片对象（桩验证）', lifecycle.testTextures.size === 0);
 
   for (const order of ['ABCDE', 'ABDCE', 'ADBCE']) {
     const world = makeWorldScene(level);

@@ -12,7 +12,10 @@ export function drawMark(graphics, id, x, y, radius, active) {
 }
 
 export function drawWorld(scene) {
+  if (!scene.worldDirty) return;
+  scene.worldDirty = false;
   const g = scene.graphics.clear();
+  const marks = scene.markGraphics.clear();
   hideArtImages(scene);
   g.fillStyle(p.background).fillRect(0, 0, scene.world.width, scene.world.height);
   for (const [index, floor] of scene.floors.entries()) {
@@ -42,8 +45,8 @@ export function drawWorld(scene) {
     }
   }
   for (const node of scene.nodes) {
-    drawMark(g, node.id, node.anchor.x, node.anchor.y, 16, node.active);
-    g.lineStyle(line.outline, nodeMarks[node.id].color).strokeCircle(node.anchor.x, node.anchor.y, 23);
+    drawMark(marks, node.id, node.anchor.x, node.anchor.y, 16, node.active);
+    marks.lineStyle(line.outline, nodeMarks[node.id].color).strokeCircle(node.anchor.x, node.anchor.y, 23);
     artImage(scene, node.active ? 'anchorActive' : 'anchor', node.id,
       { x: node.anchor.x - 23, y: node.anchor.y - 23, width: 46, height: 46 }, 3);
   }
@@ -54,9 +57,13 @@ export function drawWorld(scene) {
     artImage(scene, open ? 'doorOpen' : 'doorLocked', door.id, r, 2);
     door.requires.forEach((id, index) => {
       const x = r.x + r.width / 2 + (index - (door.requires.length - 1) / 2) * 20;
-      drawMark(g, id, x, r.y + r.height / 2, 7, scene.nodeById.get(id).active);
+      drawMark(marks, id, x, r.y + r.height / 2, 7, scene.nodeById.get(id).active);
     });
   }
+}
+
+export function drawWorldFeedback(scene) {
+  const g = scene.feedbackGraphics.clear();
   if (scene.mode === 'selecting') {
     g.lineStyle(line.outline, p.selection).strokeRect(Math.min(scene.startPoint.x, scene.cursor.x),
       Math.min(scene.startPoint.y, scene.cursor.y), Math.abs(scene.cursor.x - scene.startPoint.x),
