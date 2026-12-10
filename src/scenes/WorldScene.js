@@ -13,6 +13,8 @@ import { SaveStore } from '../world/SaveStore.js';
 import { requirementsMet } from '../world/Requirements.js';
 import { recordEvent, runSnapshot, runFields } from '../world/PlaytestRecorder.js';
 import { updateTutorial } from '../ui/Tutorial.js';
+import { PhotoController } from '../mechanics/photo/PhotoController.js';
+import { PhotoView } from '../mechanics/photo/PhotoView.js';
 
 
 
@@ -48,6 +50,8 @@ export class WorldScene extends LabScene {
     this.mode = 'idle';
     this.cursor = { x: this.player.x, y: this.player.y };
     this.photo = null;
+    this.photoController = new PhotoController(level, this.state);
+    this.photoView = new PhotoView(this);
     this.artSprites = new Map();
     this.markGraphics = this.add.graphics().setDepth(4);
     this.feedbackGraphics = this.add.graphics().setDepth(7);
@@ -76,7 +80,7 @@ export class WorldScene extends LabScene {
     this.corridorHud = this.label(42, 620, '共享走廊   ' + level.rooms.map(room => room.id).join(' · '), cssColor(palette.muted)).setScrollFactor(0);
     this.setScreenshotMode(this.screenshotMode);
     this.setInstructions(`从 ${level.spawn.room} 开始。走近锚点按 E 激活；F 取景，拖拽框住青绿色片段，松手后把半透明照片放到对应裂隙。`);
-    this.setStatus(this.saveLoaded ? '已恢复上次的世界检查点。' : `世界尚未闭合。先找到 ${level.spawn.room} 房的锚点。`);
+    this.setStatus(this.saveIssue === 'incompatible' ? '存档版本不兼容，旧数据已保留。本局从新内容开始。' : this.saveLoaded ? '已恢复上次的世界检查点。' : `世界尚未闭合。先找到 ${level.spawn.room} 房的锚点。`);
     if (this.completed) {
       this.setInstructions('探索完成。点击“导出试玩记录”保存本局数据，或“新游戏”重新开始。');
       this.showCompletionOverlay();
@@ -91,7 +95,10 @@ export class WorldScene extends LabScene {
         this.rejectCapture('已离开画布，框选已取消。按 F 重新取景。', this.cursor);
       }
     });
+    const cancelOnBlur = () => { if (this.mode !== 'idle') this.rejectCapture('窗口失焦，取景与照片已取消。按 F 重试。', this.cursor); };
+    globalThis.window?.addEventListener('blur', cancelOnBlur);
     this.events.once('shutdown', () => {
+      globalThis.window?.removeEventListener('blur', cancelOnBlur);
       this.disposePhoto();
       this.artSprites.clear();
       hideReplay(this);
@@ -156,10 +163,11 @@ export class WorldScene extends LabScene {
   }
 
   disposePhoto() {
-    const photo = this.photo;
+    this.photoView.destroy();
     this.photo = null;
-    photo?.texture.destroy();
-    this.artSprites?.get('photoFrame/preview')?.setVisible(false);
+    this.photoController.cancel();
+    this.mode = 'idle';
+    this.freezeMovement = false;
   }
 
   currentNode() {
@@ -172,67 +180,54 @@ export class WorldScene extends LabScene {
   pointerDown(point) {
     this.cursor = point;
     if (this.mode === 'framing') {
+      this.photoController.mode = this.mode;
+      this.photoController.down(point);
       this.startPoint = point;
       this.mode = 'selecting';
-    } else if (this.mode === 'preview') {
-      this.placePhoto(point);
-    }
+    } else if (this.mode === 'preview') this.placePhoto(point);
   }
-
   pointerMove(point) { this.cursor = point; }
-
   pointerUp(point) {
     if (this.mode !== 'selecting') return;
-    const frame = { x: Math.min(this.startPoint.x, point.x), y: Math.min(this.startPoint.y, point.y),
-      width: Math.abs(point.x - this.startPoint.x), height: Math.abs(point.y - this.startPoint.y) };
-    const node = this.currentNode();
-    const puzzle = node && this.puzzles.get(node.id);
-    const source = puzzle?.sources.find(item => overlaps(frame, item));
-    if (!source || frame.width < 24 || frame.height < 24) {
-      this.rejectCapture('没有框住本房间的青绿色表面。按 F 重试，拖拽完整框住表面。', point);
-      return;
-    }
-    const captured = { x: Math.max(frame.x, source.x), y: Math.max(frame.y, source.y),
-      width: Math.min(frame.x + frame.width, source.x + source.width) - Math.max(frame.x, source.x),
-      height: Math.min(frame.y + frame.height, source.y + source.height) - Math.max(frame.y, source.y) };
-    if (captured.width < source.width - 8 || captured.height < source.height - 8) {
-      this.rejectCapture('表面没有框完整。按 F 重试，把整块青绿色表面纳入取景框。', point);
-      return;
-    }
-    const graphic = this.make.graphics({ x: 0, y: 0 }, false);
-    graphic.fillStyle(palette.surface).fillRect(0, 0, captured.width, captured.height);
-    graphic.lineStyle(line.outline, palette.surfaceEdge).strokeRect(2, 2, captured.width - 4, captured.height - 4);
-    this.disposePhoto();
-    const texture = this.add.renderTexture(0, 0, captured.width, captured.height).setOrigin(0).setDepth(5);
-    texture.draw(graphic).render();
-    graphic.destroy();
-    this.photo = { texture, node: node.id, width: captured.width, height: captured.height };
+    const result = this.photoController.up(point, this.geometry.roomAt(this.player)?.id);
+    if (!result.ok) { this.rejectCapture(this.captureMessage(result), point); this.rejection.rects = result.rects; return; }
+    this.photoView.destroy();
+    const texture = this.photoView.show(result.photo);
+    this.photo = { ...result.photo, texture };
     this.mode = 'preview';
+    this.freezeMovement = false;
     this.tutorialProgress = Math.max(this.tutorialProgress, 3);
-    this.setStatus('照片已生成。移动到青色裂隙上点击放置。');
+    this.log('photo-captured', { originRoom: this.photo.originRoom, sourceIds: this.photo.sourceIds, pieceCount: this.photo.pieces.length });
+    this.setStatus('照片已生成，可携带离开房间。观察同源刻印与裂隙轮廓，点击放置；F 取消。');
   }
-
+  captureMessage(result) {
+    return { empty: '没有完整框住可用片段。按 F 重试。', partial: '片段边缘被截断。按 F 重试，将高亮片段完整纳入取景框。',
+      count: `已框住 ${result.pieceCount} 片，取景器最多承载 ${this.level.photo?.maxPieces ?? 1} 片。`, unavailable: '这里没有已显影的可用片段。观察轮廓与刻印。' }[result.reason] ?? '取景已取消。';
+  }
   placePhoto(point) {
     if (!this.photo) return false;
-    const target = this.unmetTargets(this.photo.node).find(item =>
-      Math.abs(point.x - (item.x + item.width / 2)) < 90 &&
-      Math.abs(point.y - (item.y + item.height / 2)) < 90 &&
-      Math.abs(item.width - this.photo.width) < 12 && Math.abs(item.height - this.photo.height) < 12);
-    if (!target) {
-      this.feedback('这里无法放置。照片仍在手中，请点击本房间对应裂隙；F 可取消。', 'reject', point);
+    const originRoom = this.photo.originRoom;
+    const result = this.photoController.place(point, this.geometry.roomAt(this.player)?.id);
+    if (!result.ok) {
+      this.log('photo-place-rejected', { targetId: result.target?.id, reason: result.reason, pieceCount: this.photo.pieces.length, quarterTurns: this.photo.quarterTurns });
+      this.feedback({ direction: '↻ 轮廓方向不一致。照片仍在手中。', pattern: '片段类型或相对位置不一致。照片仍在手中。',
+        count: '片段数量与目标不一致。照片仍在手中。', location: '这里无法放置。走入目标房间并点击对应裂隙；F 取消。' }[result.reason], 'reject', point);
+      this.rejection.rects = result.target ? this.geometry.regions(result.target) : [];
       return false;
     }
-    this.placedTargets.add(target.id);
-    this.surfaces = [];
     this.syncWalls();
+    this.ensureSafePlayer();
     this.disposePhoto();
-    this.mode = 'idle';
-    this.feedback('照片表面已归位。', 'place', point);
+    this.feedback('片段已归位。观察通路，前往锚点按 E。', 'place', point);
     this.tutorialProgress = Math.max(this.tutorialProgress, 4);
-    this.log('bridge-placed', { node: target.node, target: target.id });
-    this.setStatus(`片段已归位。${this.unmetTargets(target.node).length ? '还有一道裂隙需要修复。' : '前往锚点按 E 激活。'}`);
+    this.log(this.level.legacy ? 'bridge-placed' : 'target-placed', { node: this.targetById.get(result.target.id).node,
+      target: result.target.id, targetId: result.target.id, room: result.target.room, originRoom, sourcePattern: result.pattern });
     this.saveCheckpoint();
     return true;
+  }
+  ensureSafePlayer() {
+    const safe = this.geometry.safePosition(this.player, this.geometry.roomAt(this.player)?.id ?? this.level.spawn.room);
+    this.player.setPosition(safe.x, safe.y);
   }
 
   activateNearby() {
@@ -323,28 +318,22 @@ export class WorldScene extends LabScene {
 
   rejectCapture(text, point) {
     this.recordFirstImpact('rejected-capture');
-    this.mode = 'idle';
-    this.freezeMovement = false;
+    this.disposePhoto();
     this.feedback(text, 'reject', point);
   }
 
   beginCapture() {
     if (this.mode !== 'idle') {
-      this.mode = 'idle';
-      this.freezeMovement = false;
       this.disposePhoto();
       this.setStatus('取景已取消，可以继续移动。按 F 重新取景。');
       return false;
     }
-    const node = this.currentNode();
-    if (!node || !this.puzzles.has(node.id) || !this.unmetTargets(node.id).length) {
-      this.rejectCapture('这里没有待取景的表面。走入有青绿色片段的房间后按 F。', this.player);
-      return false;
-    }
-    this.mode = 'framing';
-    this.freezeMovement = true;
+    const result = this.photoController.begin(this.geometry.roomAt(this.player)?.id);
+    if (!result.ok) { this.rejectCapture(this.captureMessage(result), this.player); return false; }
+    this.mode = this.photoController.mode;
+    this.freezeMovement = this.photoController.frozen;
     this.tutorialProgress = Math.max(this.tutorialProgress, 2);
-    this.setStatus('拖拽完整框住青绿色表面，松手生成照片。按 F 取消。');
+    this.setStatus('拖拽完整框住已显影片段，松手生成照片。按 F 取消。');
     return true;
   }
 
@@ -391,7 +380,7 @@ export class WorldScene extends LabScene {
   resetCurrentRoom() {
     const node = this.currentNode() ?? this.nodes.find(item => !item.active) ?? this.nodes[0];
     const puzzle = this.puzzles.get(node.id);
-    if (puzzle) for (const target of puzzle.targets) this.placedTargets.delete(target.id);
+    this.state.resetRoom(node.roomId);
     this.surfaces = [];
     this.disposePhoto();
     this.mode = 'idle';
@@ -435,11 +424,7 @@ export class WorldScene extends LabScene {
       this.triggerBeats('enter', node.roomId);
       this.saveCheckpoint();
     }
-    if (this.photo) {
-      this.photo.texture.setVisible(this.mode === 'preview');
-      if (this.mode === 'preview') this.photo.texture.setPosition(this.cursor.x - this.photo.width / 2,
-        this.cursor.y - this.photo.height / 2).setAlpha(opacity.preview);
-    }
+    this.photoView.update(this.photo, this.cursor, this.mode === 'preview');
     if (Date.now() - (this.lastCheckpointAt ?? 0) > 2000) {
       this.lastCheckpointAt = Date.now();
       this.saveCheckpoint();
@@ -449,10 +434,6 @@ export class WorldScene extends LabScene {
   draw() {
     drawWorld(this);
     drawWorldFeedback(this);
-    if (this.photo && this.mode === 'preview') {
-      artImage(this, 'photoFrame', 'preview', { x: this.cursor.x - this.photo.width / 2,
-        y: this.cursor.y - this.photo.height / 2, width: this.photo.width, height: this.photo.height }, 6);
-    }
   }
 
   mechanismState() {

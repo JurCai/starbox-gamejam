@@ -13,7 +13,15 @@ export const nodeMarks = {
   A: { color: 0xe9c776, sides: 3 }, B: { color: 0x8fd8bb, sides: 4 },
   C: { color: 0x87b7e8, sides: 5 }, D: { color: 0xe6a97d, sides: 6 },
   E: { color: 0xc4a6e8, sides: 7 },
+  F: { color: 0x75c7d6, sides: 4 }, G: { color: 0xdba5bc, sides: 6 },
+  H: { color: 0xcbdc83, sides: 8 },
 };
+
+export function nodeMark(id) {
+  if (nodeMarks[id]) return nodeMarks[id];
+  const seed = [...String(id)].reduce((value, char) => value + char.codePointAt(0), 0);
+  return Object.values(nodeMarks)[seed % Object.values(nodeMarks).length];
+}
 
 export function cssColor(color) { return `#${color.toString(16).padStart(6, '0')}`; }
 

@@ -1,8 +1,8 @@
-import { palette as p, line, nodeMarks, opacity } from './style.js';
+import { palette as p, line, nodeMark, opacity } from './style.js';
 import { artImage, hideArtImages } from './assets.js';
 
 export function drawMark(graphics, id, x, y, radius, active) {
-  const mark = nodeMarks[id];
+  const mark = nodeMark(id);
   const points = Array.from({ length: mark.sides }, (_, index) => {
     const angle = Math.PI * 2 * index / mark.sides - Math.PI / 2;
     return { x: x + Math.cos(angle) * radius, y: y + Math.sin(angle) * radius };
@@ -23,30 +23,41 @@ export function drawWorld(scene) {
     artImage(scene, 'floor', index, floor);
   }
   g.lineStyle(line.grid, p.grid, opacity.grid);
-  for (let x = 32; x < scene.world.width; x += 40) g.lineBetween(x, 32, x, 768);
-  for (let y = 32; y < scene.world.height; y += 40) g.lineBetween(32, y, 1368, y);
+  for (let x = 32; x < scene.world.width; x += 40) g.lineBetween(x, 32, x, scene.world.height - 32);
+  for (let y = 32; y < scene.world.height; y += 40) g.lineBetween(32, y, scene.world.width - 32, y);
   for (const node of scene.nodes) {
     const r = node.room;
     g.lineStyle(line.outline, p.edge).strokeRect(r.x, r.y, r.width, r.height);
     artImage(scene, 'wall', node.id, r);
   }
-  for (const puzzle of scene.puzzles.values()) {
-    puzzle.sources.forEach((r, index) => {
-      g.fillStyle(p.source).fillRect(r.x, r.y, r.width, r.height);
-      g.lineStyle(line.outline, p.sourceEdge).strokeRect(r.x + 2, r.y + 2, r.width - 4, r.height - 4);
-      artImage(scene, 'source', `${puzzle.node}-${index}`, r, 2);
-    });
-    for (const r of puzzle.targets) {
-      const placed = scene.placedTargets.has(r.id);
+  for (const source of scene.level.sources) {
+    const r = source.rect, visible = scene.state.visible(source);
+    g.fillStyle(visible ? p.source : p.background).fillRect(r.x, r.y, r.width, r.height);
+    g.lineStyle(visible ? line.outline : line.grid, visible ? p.sourceEdge : p.muted, visible ? 1 : 0.45).strokeRect(r.x, r.y, r.width, r.height);
+    if (visible) artImage(scene, 'source', source.id, r, 2);
+    drawMark(marks, source.mark ?? source.kind, r.x + r.width / 2, r.y + r.height / 2, 7, visible);
+  }
+  for (const target of scene.level.targets) {
+    const placed = scene.placedTargets.has(target.id);
+    const pieces = scene.level.patterns[target.accepts[0].pattern].pieces;
+    for (const [index, piece] of pieces.entries()) {
+      const r = { x: target.rect.x + piece.x, y: target.rect.y + piece.y, width: piece.width, height: piece.height };
       g.fillStyle(placed ? p.surface : p.gap).fillRect(r.x, r.y, r.width, r.height);
       g.lineStyle(line.outline, placed ? p.surfaceEdge : p.gapEdge).strokeRect(r.x, r.y, r.width, r.height);
       if (!placed) g.lineBetween(r.x, r.y, r.x + r.width, r.y + r.height);
-      artImage(scene, placed ? 'surface' : 'gap', r.id, r, 2);
+      artImage(scene, placed ? 'surface' : 'gap', `${target.id}/${index}`, r, 2);
+      drawMark(marks, piece.mark ?? target.mark ?? piece.kind, r.x + r.width / 2, r.y + r.height / 2, 7, placed);
+      // A corner arrow distinguishes the orientation even for symmetric rectangles.
+      const turns = target.accepts[0].quarterTurns;
+      if (turns) {
+        marks.lineStyle(line.outline, p.selection).lineBetween(r.x + 5, r.y + 5, r.x + 15, r.y + 5);
+        marks.lineBetween(r.x + 15, r.y + 5, r.x + 15, r.y + 15);
+      }
     }
   }
   for (const node of scene.nodes) {
     drawMark(marks, node.id, node.anchor.x, node.anchor.y, 16, node.active);
-    marks.lineStyle(line.outline, nodeMarks[node.id].color).strokeCircle(node.anchor.x, node.anchor.y, 23);
+    marks.lineStyle(line.outline, nodeMark(node.id).color).strokeCircle(node.anchor.x, node.anchor.y, 23);
     artImage(scene, node.active ? 'anchorActive' : 'anchor', node.id,
       { x: node.anchor.x - 23, y: node.anchor.y - 23, width: 46, height: 46 }, 3);
   }
@@ -71,6 +82,7 @@ export function drawWorldFeedback(scene) {
   }
   if (scene.rejection && scene.rejection.until > scene.elapsedMs) {
     const r = scene.rejection;
+    for (const rect of r.rects ?? []) g.lineStyle(line.emphasis, p.reject).strokeRect(rect.x, rect.y, rect.width, rect.height);
     g.lineStyle(line.emphasis, p.reject).strokeCircle(r.x, r.y, 30);
     g.lineBetween(r.x - 8, r.y - 8, r.x + 8, r.y + 8).lineBetween(r.x + 8, r.y - 8, r.x - 8, r.y + 8);
   }
