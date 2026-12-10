@@ -125,7 +125,7 @@ export function runLogicChecks(level) {
   return passed;
 }
 
-function makeWorldScene(level, saved = null) {
+export function makeWorldScene(level, saved = null) {
   const scene = new WorldScene();
   scene.testTextures = new Set();
   scene.world = { width: 1400, height: 800 };

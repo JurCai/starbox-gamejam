@@ -1,0 +1,170 @@
+{
+  "placements": {
+    "A.bridge": {
+      "originRoom": "A",
+      "fromPoint": {
+        "x": 160,
+        "y": 420
+      },
+      "frame": {
+        "x": 60,
+        "y": 380,
+        "width": 200,
+        "height": 60
+      },
+      "target": "A.bridge",
+      "placeFrom": {
+        "x": 160,
+        "y": 478
+      },
+      "point": {
+        "x": 160.0,
+        "y": 340.0
+      },
+      "quarterTurns": 0
+    },
+    "B.bridge": {
+      "originRoom": "B",
+      "fromPoint": {
+        "x": 910,
+        "y": 420
+      },
+      "frame": {
+        "x": 810,
+        "y": 380,
+        "width": 200,
+        "height": 60
+      },
+      "target": "B.bridge",
+      "placeFrom": {
+        "x": 910,
+        "y": 478
+      },
+      "point": {
+        "x": 910.0,
+        "y": 340.0
+      },
+      "quarterTurns": 0
+    },
+    "C.bridge": {
+      "originRoom": "B",
+      "fromPoint": {
+        "x": 910,
+        "y": 280
+      },
+      "frame": {
+        "x": 810,
+        "y": 240,
+        "width": 200,
+        "height": 40
+      },
+      "target": "C.bridge",
+      "placeFrom": {
+        "x": 410,
+        "y": 478
+      },
+      "point": {
+        "x": 410.0,
+        "y": 330.0
+      },
+      "quarterTurns": 0
+    },
+    "D.bridge-1": {
+      "originRoom": "D",
+      "fromPoint": {
+        "x": 1160,
+        "y": 430
+      },
+      "frame": {
+        "x": 1060,
+        "y": 410,
+        "width": 200,
+        "height": 40
+      },
+      "target": "D.bridge-1",
+      "placeFrom": {
+        "x": 1160,
+        "y": 478
+      },
+      "point": {
+        "x": 1160.0,
+        "y": 370.0
+      },
+      "quarterTurns": 0
+    },
+    "D.bridge-2": {
+      "originRoom": "D",
+      "fromPoint": {
+        "x": 1160,
+        "y": 320
+      },
+      "frame": {
+        "x": 1060,
+        "y": 300,
+        "width": 200,
+        "height": 40
+      },
+      "target": "D.bridge-2",
+      "placeFrom": {
+        "x": 1160,
+        "y": 478
+      },
+      "point": {
+        "x": 1160.0,
+        "y": 270.0
+      },
+      "quarterTurns": 0
+    },
+    "E.target-C": {
+      "originRoom": "C",
+      "fromPoint": {
+        "x": 410,
+        "y": 260
+      },
+      "frame": {
+        "x": 310,
+        "y": 200,
+        "width": 200,
+        "height": 40
+      },
+      "target": "E.target-C",
+      "placeFrom": {
+        "x": 660,
+        "y": 478
+      },
+      "point": {
+        "x": 660.0,
+        "y": 330.0
+      },
+      "quarterTurns": 0
+    },
+    "E.target-D": {
+      "originRoom": "D",
+      "fromPoint": {
+        "x": 1160,
+        "y": 210
+      },
+      "frame": {
+        "x": 1060,
+        "y": 170,
+        "width": 200,
+        "height": 40
+      },
+      "target": "E.target-D",
+      "placeFrom": {
+        "x": 660,
+        "y": 478
+      },
+      "point": {
+        "x": 660.0,
+        "y": 250.0
+      },
+      "quarterTurns": 0
+    }
+  },
+  "orders": [
+    "ABCDE",
+    "ABDCE",
+    "ADBCE"
+  ]
+}

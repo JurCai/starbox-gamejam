@@ -44,9 +44,11 @@ export function match(photo, target, patterns) {
   return { ok: false, reason: 'pattern' };
 }
 export function placement(photo, point, room, level, state) {
-  const target = level.targets.find(target => target.room === room && !state.placedTargets.has(target.id) &&
+  const candidates = level.targets.filter(target => target.room === room && !state.placedTargets.has(target.id) &&
     Math.abs(point.x - (target.rect.x + target.rect.width / 2)) < 90 &&
     Math.abs(point.y - (target.rect.y + target.rect.height / 2)) < 90);
+  const distance = target => Math.hypot(point.x - target.rect.x - target.rect.width / 2, point.y - target.rect.y - target.rect.height / 2);
+  const target = candidates.sort((a, b) => distance(a) - distance(b))[0];
   if (!target) return { ok: false, reason: 'location' };
   return { ...match(photo, target, level.patterns), target };
 }

@@ -1,0 +1,683 @@
+{
+  "schemaVersion": 2,
+  "id": "expansion",
+  "contentVersion": 1,
+  "world": {
+    "width": 1400,
+    "height": 800
+  },
+  "spawn": {
+    "room": "A",
+    "x": 160,
+    "y": 478
+  },
+  "completionNode": "E",
+  "rooms": [
+    {
+      "id": "A",
+      "rect": {
+        "x": 60,
+        "y": 160,
+        "width": 200,
+        "height": 300
+      },
+      "story": [
+        "片段回到原处，光便沿着尚未闭合的边界游走。"
+      ],
+      "entry": {
+        "x": 160,
+        "y": 478
+      },
+      "regions": [
+        {
+          "x": 130.0,
+          "y": 460,
+          "width": 60,
+          "height": 40
+        }
+      ]
+    },
+    {
+      "id": "C",
+      "rect": {
+        "x": 310,
+        "y": 160,
+        "width": 200,
+        "height": 300
+      },
+      "story": [
+        "这里留下了后来者的痕迹。它曾经等过一束光。"
+      ],
+      "entry": {
+        "x": 410,
+        "y": 478
+      },
+      "regions": [
+        {
+          "x": 380.0,
+          "y": 460,
+          "width": 60,
+          "height": 40
+        }
+      ]
+    },
+    {
+      "id": "E",
+      "rect": {
+        "x": 560,
+        "y": 160,
+        "width": 200,
+        "height": 300
+      },
+      "story": [
+        "两条因果在此相遇，出口仍保持沉默。"
+      ],
+      "entry": {
+        "x": 660,
+        "y": 478
+      },
+      "regions": [
+        {
+          "x": 630.0,
+          "y": 460,
+          "width": 60,
+          "height": 40
+        }
+      ]
+    },
+    {
+      "id": "B",
+      "rect": {
+        "x": 810,
+        "y": 160,
+        "width": 200,
+        "height": 300
+      },
+      "story": [
+        "一段被挪开的路，终于接回了原来的方向。"
+      ],
+      "entry": {
+        "x": 910,
+        "y": 478
+      },
+      "regions": [
+        {
+          "x": 880.0,
+          "y": 460,
+          "width": 60,
+          "height": 40
+        }
+      ]
+    },
+    {
+      "id": "D",
+      "rect": {
+        "x": 1060,
+        "y": 160,
+        "width": 200,
+        "height": 300
+      },
+      "story": [
+        "第二道缝隙之后，空间才肯承认这条路。"
+      ],
+      "entry": {
+        "x": 1160,
+        "y": 478
+      },
+      "regions": [
+        {
+          "x": 1130.0,
+          "y": 460,
+          "width": 60,
+          "height": 40
+        }
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "id": "A",
+      "room": "A",
+      "deps": [],
+      "anchor": {
+        "x": 220,
+        "y": 210
+      },
+      "requiredTargets": [
+        "A.bridge"
+      ],
+      "mark": "A"
+    },
+    {
+      "id": "C",
+      "room": "C",
+      "deps": [
+        "B"
+      ],
+      "anchor": {
+        "x": 410,
+        "y": 320
+      },
+      "requiredTargets": [
+        "C.bridge"
+      ],
+      "mark": "C"
+    },
+    {
+      "id": "E",
+      "room": "E",
+      "deps": [
+        "C",
+        "D"
+      ],
+      "anchor": {
+        "x": 660,
+        "y": 190
+      },
+      "requiredTargets": [
+        "E.target-C",
+        "E.target-D"
+      ],
+      "mark": "E"
+    },
+    {
+      "id": "B",
+      "room": "B",
+      "deps": [
+        "A"
+      ],
+      "anchor": {
+        "x": 990,
+        "y": 210
+      },
+      "requiredTargets": [
+        "B.bridge"
+      ],
+      "mark": "B"
+    },
+    {
+      "id": "D",
+      "room": "D",
+      "deps": [
+        "A"
+      ],
+      "anchor": {
+        "x": 1230,
+        "y": 210
+      },
+      "requiredTargets": [
+        "D.bridge-1",
+        "D.bridge-2"
+      ],
+      "mark": "D"
+    }
+  ],
+  "sources": [
+    {
+      "id": "A.source",
+      "room": "A",
+      "kind": "a-surface",
+      "rect": {
+        "x": 60,
+        "y": 380,
+        "width": 200,
+        "height": 60
+      },
+      "mark": "A"
+    },
+    {
+      "id": "B.source",
+      "room": "B",
+      "kind": "b-surface",
+      "rect": {
+        "x": 810,
+        "y": 380,
+        "width": 200,
+        "height": 60
+      },
+      "mark": "B"
+    },
+    {
+      "id": "B.echo",
+      "room": "B",
+      "kind": "echo-b",
+      "rect": {
+        "x": 810,
+        "y": 240,
+        "width": 200,
+        "height": 40
+      },
+      "mark": "B",
+      "when": {
+        "anchors": [
+          "B"
+        ]
+      }
+    },
+    {
+      "id": "D.source-1",
+      "room": "D",
+      "kind": "d-first",
+      "rect": {
+        "x": 1060,
+        "y": 410,
+        "width": 200,
+        "height": 40
+      },
+      "mark": "D"
+    },
+    {
+      "id": "D.source-2",
+      "room": "D",
+      "kind": "d-second",
+      "rect": {
+        "x": 1060,
+        "y": 300,
+        "width": 200,
+        "height": 40
+      },
+      "mark": "D",
+      "when": {
+        "targets": [
+          "D.bridge-1"
+        ]
+      }
+    },
+    {
+      "id": "C.echo",
+      "room": "C",
+      "kind": "echo-c",
+      "rect": {
+        "x": 310,
+        "y": 200,
+        "width": 200,
+        "height": 40
+      },
+      "mark": "C",
+      "when": {
+        "anchors": [
+          "C"
+        ]
+      }
+    },
+    {
+      "id": "D.echo",
+      "room": "D",
+      "kind": "echo-d",
+      "rect": {
+        "x": 1060,
+        "y": 170,
+        "width": 200,
+        "height": 40
+      },
+      "mark": "D",
+      "when": {
+        "anchors": [
+          "D"
+        ]
+      }
+    }
+  ],
+  "targets": [
+    {
+      "id": "A.bridge",
+      "room": "A",
+      "rect": {
+        "x": 60,
+        "y": 310,
+        "width": 200,
+        "height": 60
+      },
+      "mark": "A",
+      "accepts": [
+        {
+          "pattern": "A.bridge.pattern",
+          "quarterTurns": 0
+        }
+      ]
+    },
+    {
+      "id": "B.bridge",
+      "room": "B",
+      "rect": {
+        "x": 810,
+        "y": 310,
+        "width": 200,
+        "height": 60
+      },
+      "mark": "B",
+      "accepts": [
+        {
+          "pattern": "B.bridge.pattern",
+          "quarterTurns": 0
+        }
+      ]
+    },
+    {
+      "id": "C.bridge",
+      "room": "C",
+      "rect": {
+        "x": 310,
+        "y": 310,
+        "width": 200,
+        "height": 40
+      },
+      "mark": "B",
+      "accepts": [
+        {
+          "pattern": "C.bridge.pattern",
+          "quarterTurns": 0
+        }
+      ]
+    },
+    {
+      "id": "D.bridge-1",
+      "room": "D",
+      "rect": {
+        "x": 1060,
+        "y": 350,
+        "width": 200,
+        "height": 40
+      },
+      "mark": "D",
+      "accepts": [
+        {
+          "pattern": "D.bridge-1.pattern",
+          "quarterTurns": 0
+        }
+      ]
+    },
+    {
+      "id": "D.bridge-2",
+      "room": "D",
+      "rect": {
+        "x": 1060,
+        "y": 250,
+        "width": 200,
+        "height": 40
+      },
+      "mark": "D",
+      "accepts": [
+        {
+          "pattern": "D.bridge-2.pattern",
+          "quarterTurns": 0
+        }
+      ]
+    },
+    {
+      "id": "E.target-C",
+      "room": "E",
+      "rect": {
+        "x": 560,
+        "y": 310,
+        "width": 200,
+        "height": 40
+      },
+      "mark": "C",
+      "accepts": [
+        {
+          "pattern": "E.target-C.pattern",
+          "quarterTurns": 0
+        }
+      ]
+    },
+    {
+      "id": "E.target-D",
+      "room": "E",
+      "rect": {
+        "x": 560,
+        "y": 230,
+        "width": 200,
+        "height": 40
+      },
+      "mark": "D",
+      "accepts": [
+        {
+          "pattern": "E.target-D.pattern",
+          "quarterTurns": 0
+        }
+      ]
+    }
+  ],
+  "patterns": {
+    "A.bridge.pattern": {
+      "pieces": [
+        {
+          "kind": "a-surface",
+          "x": 0,
+          "y": 0,
+          "width": 200,
+          "height": 60,
+          "mark": "A"
+        }
+      ]
+    },
+    "B.bridge.pattern": {
+      "pieces": [
+        {
+          "kind": "b-surface",
+          "x": 0,
+          "y": 0,
+          "width": 200,
+          "height": 60,
+          "mark": "B"
+        }
+      ]
+    },
+    "C.bridge.pattern": {
+      "pieces": [
+        {
+          "kind": "echo-b",
+          "x": 0,
+          "y": 0,
+          "width": 200,
+          "height": 40,
+          "mark": "B"
+        }
+      ]
+    },
+    "D.bridge-1.pattern": {
+      "pieces": [
+        {
+          "kind": "d-first",
+          "x": 0,
+          "y": 0,
+          "width": 200,
+          "height": 40,
+          "mark": "D"
+        }
+      ]
+    },
+    "D.bridge-2.pattern": {
+      "pieces": [
+        {
+          "kind": "d-second",
+          "x": 0,
+          "y": 0,
+          "width": 200,
+          "height": 40,
+          "mark": "D"
+        }
+      ]
+    },
+    "E.target-C.pattern": {
+      "pieces": [
+        {
+          "kind": "echo-c",
+          "x": 0,
+          "y": 0,
+          "width": 200,
+          "height": 40,
+          "mark": "C"
+        }
+      ]
+    },
+    "E.target-D.pattern": {
+      "pieces": [
+        {
+          "kind": "echo-d",
+          "x": 0,
+          "y": 0,
+          "width": 200,
+          "height": 40,
+          "mark": "D"
+        }
+      ]
+    }
+  },
+  "floors": [
+    {
+      "x": 40,
+      "y": 500,
+      "width": 1280,
+      "height": 100
+    },
+    {
+      "x": 60,
+      "y": 160,
+      "width": 200,
+      "height": 300
+    },
+    {
+      "x": 130.0,
+      "y": 460,
+      "width": 60,
+      "height": 40
+    },
+    {
+      "x": 310,
+      "y": 160,
+      "width": 200,
+      "height": 300
+    },
+    {
+      "x": 380.0,
+      "y": 460,
+      "width": 60,
+      "height": 40
+    },
+    {
+      "x": 560,
+      "y": 160,
+      "width": 200,
+      "height": 300
+    },
+    {
+      "x": 630.0,
+      "y": 460,
+      "width": 60,
+      "height": 40
+    },
+    {
+      "x": 810,
+      "y": 160,
+      "width": 200,
+      "height": 300
+    },
+    {
+      "x": 880.0,
+      "y": 460,
+      "width": 60,
+      "height": 40
+    },
+    {
+      "x": 1060,
+      "y": 160,
+      "width": 200,
+      "height": 300
+    },
+    {
+      "x": 1130.0,
+      "y": 460,
+      "width": 60,
+      "height": 40
+    }
+  ],
+  "walls": [],
+  "corridors": [
+    {
+      "x": 40,
+      "y": 500,
+      "width": 1280,
+      "height": 100
+    }
+  ],
+  "doors": [
+    {
+      "id": "door-A",
+      "to": "A",
+      "requires": [],
+      "rect": {
+        "x": 130,
+        "y": 460,
+        "width": 60,
+        "height": 40
+      }
+    },
+    {
+      "id": "door-C",
+      "to": "C",
+      "requires": [
+        "B"
+      ],
+      "rect": {
+        "x": 380,
+        "y": 460,
+        "width": 60,
+        "height": 40
+      }
+    },
+    {
+      "id": "door-E",
+      "to": "E",
+      "requires": [
+        "C",
+        "D"
+      ],
+      "rect": {
+        "x": 630,
+        "y": 460,
+        "width": 60,
+        "height": 40
+      }
+    },
+    {
+      "id": "door-B",
+      "to": "B",
+      "requires": [
+        "A"
+      ],
+      "rect": {
+        "x": 880,
+        "y": 460,
+        "width": 60,
+        "height": 40
+      }
+    },
+    {
+      "id": "door-D",
+      "to": "D",
+      "requires": [
+        "A"
+      ],
+      "rect": {
+        "x": 1130,
+        "y": 460,
+        "width": 60,
+        "height": 40
+      }
+    }
+  ],
+  "photo": {
+    "maxPieces": 1
+  },
+  "tutorial": {
+    "room": "A",
+    "node": "A",
+    "targets": [
+      "A.bridge"
+    ]
+  },
+  "beats": [],
+  "completionText": "两条因果在中继核相遇。五房增强版探索完成。"
+}
