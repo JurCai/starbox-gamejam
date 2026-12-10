@@ -1,5 +1,10 @@
-import { contains, overlaps } from '../../core/geometry.js';
+import { overlaps } from '../../core/geometry.js';
 import { requirementsMet } from '../../world/Requirements.js';
+
+// The visible source outline is stroked on its edge, while pointer coordinates
+// are quantized by the scaled canvas. Treat a tiny edge miss as an intentional
+// full capture so tracing the visible border does not reject the whole drag.
+const FRAME_EDGE_TOLERANCE = 12;
 
 export function bounds(pieces) {
   const x = Math.min(...pieces.map(piece => piece.x)), y = Math.min(...pieces.map(piece => piece.y));
@@ -19,8 +24,10 @@ export function capture(frame, room, sources, state, maxPieces = 2) {
   const available = sources.filter(source => source.room === room && requirementsMet(source.when, state));
   const touched = available.filter(source => overlaps(frame, source.rect));
   if (!touched.length) return { ok: false, reason: 'empty' };
-  const partial = touched.filter(source => !contains(frame, source.rect.x, source.rect.y) ||
-    !contains(frame, source.rect.x + source.rect.width, source.rect.y + source.rect.height));
+  const partial = touched.filter(source => source.rect.x < frame.x - FRAME_EDGE_TOLERANCE ||
+    source.rect.y < frame.y - FRAME_EDGE_TOLERANCE ||
+    source.rect.x + source.rect.width > frame.x + frame.width + FRAME_EDGE_TOLERANCE ||
+    source.rect.y + source.rect.height > frame.y + frame.height + FRAME_EDGE_TOLERANCE);
   if (partial.length) return { ok: false, reason: 'partial', rects: partial.map(source => source.rect) };
   if (touched.length > maxPieces) return { ok: false, reason: 'count', pieceCount: touched.length };
   const shape = normalize(touched.map(source => ({ kind: source.kind, mark: source.mark, ...source.rect })));

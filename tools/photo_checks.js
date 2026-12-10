@@ -21,6 +21,8 @@ export function runPhotoChecks() {
   check('锚点条件显影允许捕获', capture(frame, 'origin', level.sources, state).ok);
   check('不可跨房一次取景', !capture(frame, 'destination', level.sources, state).ok);
   check('部分片段拒绝并返回高亮区域', capture({ ...frame, width: 30 }, 'origin', level.sources, state).reason === 'partial');
+  check('贴边取景允许缩放与像素取整误差', capture({ x: 4, y: 4, width: 52, height: 22 }, 'origin', level.sources, state).ok);
+  check('明显漏框仍拒绝', capture({ x: 14, y: 14, width: 32, height: 12 }, 'origin', level.sources, state).reason === 'partial');
   controller.begin('origin'); controller.down({ x: 0, y: 0 }); controller.up({ x: 60, y: 30 }, 'origin');
   const held = controller.photo;
   check('preview 可移动并携带来源签名', controller.mode === 'preview' && !controller.frozen && held.originRoom === 'origin');
