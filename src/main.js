@@ -1,3 +1,7 @@
+import { applyPageStyle, palette } from './art/style.js';
+import { queueArtAssets } from './art/assets.js';
+
+applyPageStyle();
 import { Menu } from './scenes/Menu.js';
 import { PhotoScene } from './scenes/PhotoScene.js';
 import { ScaleScene } from './scenes/ScaleScene.js';
@@ -7,9 +11,12 @@ import { WorldScene } from './scenes/WorldScene.js';
 class Boot extends Phaser.Scene {
   constructor() { super('Boot'); }
   preload() {
+    this.load.on('filecomplete-json-art-manifest', (key, type, data) => queueArtAssets(this.load, data));
+    this.load.json('art-manifest', 'assets/manifest.json');
     this.load.json('graybox', 'levels/graybox.json');
     this.load.json('main-level', 'levels/main.json');
-    this.load.on('loaderror', () => {
+    this.load.on('loaderror', file => {
+      if (file.key === 'art-manifest' || file.key.startsWith('art-')) return;
       document.getElementById('status').textContent = '关卡加载失败。请检查网络连接后刷新页面。';
     });
   }
@@ -23,7 +30,7 @@ const game = new Phaser.Game({
   parent: 'game',
   width: 1120,
   height: 630,
-  backgroundColor: '#10151b',
+  backgroundColor: palette.background,
   render: { antialias: false, pixelArt: true },
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   scene: [Boot, Menu, WorldScene, PhotoScene, ScaleScene, TopologyScene],

@@ -1,14 +1,12 @@
 import { LabScene } from '../core/LabScene.js';
-import { contains, coveredBy, footprint, overlaps } from '../core/geometry.js';
+import { contains, footprint, overlaps } from '../core/geometry.js';
+
+import { palette, nodeMarks as NODE_MARKS, cssColor, line, opacity } from '../art/style.js';
+import { drawWorld } from '../art/worldArt.js';
+import { artImage } from '../art/assets.js';
 
 const SAVE_KEY = 'starbox-world-save';
-const NODE_MARKS = {
-  A: { color: 0xe9c776, sides: 3 },
-  B: { color: 0x8fd8bb, sides: 4 },
-  C: { color: 0x87b7e8, sides: 5 },
-  D: { color: 0xe6a97d, sides: 6 },
-  E: { color: 0xc4a6e8, sides: 7 },
-};
+
 
 export class WorldScene extends LabScene {
   constructor() { super('World'); }
@@ -31,6 +29,7 @@ export class WorldScene extends LabScene {
     this.mode = 'idle';
     this.cursor = { x: this.player.x, y: this.player.y };
     this.photo = null;
+    this.artSprites = new Map();
     this.storyShown = false;
 
     this.floors = [this.corridor];
@@ -38,7 +37,7 @@ export class WorldScene extends LabScene {
       const room = node.room;
       this.floors.push(room, { x: room.x + room.width / 2 - 30, y: room.y + room.height, width: 60,
         height: this.corridor.y - room.y - room.height });
-      this.label(room.x + 12, room.y + 12, node.id, '#d7e3eb').setFontSize(19);
+      this.label(room.x + 12, room.y + 12, node.id, cssColor(palette.text)).setFontSize(19);
     }
     this.targetById = new Map();
     for (const puzzle of this.puzzles.values()) {
@@ -51,7 +50,8 @@ export class WorldScene extends LabScene {
       this.player.setPosition(spawn.room.x + spawn.room.width / 2, this.corridor.y - 22);
     }
     this.syncWalls();
-    this.label(42, 620, '共享走廊   A · C · E · B · D', '#91a3b1').setScrollFactor(0);
+    this.player.setFillStyle?.(palette.player);
+    this.label(42, 620, '共享走廊   A · C · E · B · D', cssColor(palette.muted)).setScrollFactor(0);
     this.setInstructions('从 A 开始。走近锚点按 E 激活；F 取景，拖拽框住青绿色片段，松手后把半透明照片放到对应裂隙。');
     this.setStatus(this.saveLoaded ? '已恢复上次的世界检查点。' : '世界尚未闭合。先找到 A 房的锚点。');
     if (this.completed) {
@@ -67,7 +67,10 @@ export class WorldScene extends LabScene {
         this.setStatus('框选已取消，请在画布内松手完成取景。');
       }
     });
-    this.events.once('shutdown', () => this.photo?.texture.destroy());
+    this.events.once('shutdown', () => {
+      this.photo?.texture.destroy();
+      this.artSprites.clear();
+    });
   }
 
   worldPoint(pointer) {
@@ -129,8 +132,8 @@ export class WorldScene extends LabScene {
       return;
     }
     const graphic = this.make.graphics({ x: 0, y: 0 }, false);
-    graphic.fillStyle(0x8fd8bb).fillRect(0, 0, captured.width, captured.height);
-    graphic.lineStyle(2, 0xd5f5de).strokeRect(2, 2, captured.width - 4, captured.height - 4);
+    graphic.fillStyle(palette.surface).fillRect(0, 0, captured.width, captured.height);
+    graphic.lineStyle(line.outline, palette.surfaceEdge).strokeRect(2, 2, captured.width - 4, captured.height - 4);
     this.photo?.texture.destroy();
     const texture = this.add.renderTexture(0, 0, captured.width, captured.height).setOrigin(0).setDepth(5);
     texture.draw(graphic).render();
@@ -212,7 +215,7 @@ export class WorldScene extends LabScene {
     this.footprintReordered = true;
     const marks = this.activatedOrder.map((id, index) => {
       const mark = this.add.circle(this.player.x, this.player.y, 13, NODE_MARKS[id].color).setDepth(40);
-      const label = this.add.text(this.player.x - 5, this.player.y - 7, id, { color: '#10151b', fontSize: '14px' }).setDepth(41);
+      const label = this.add.text(this.player.x - 5, this.player.y - 7, id, { color: cssColor(palette.background), fontSize: '14px' }).setDepth(41);
       this.tweens.add({ targets: [mark, label], x: 170 + index * 54, y: 660, duration: 450, yoyo: true, hold: 900,
         onComplete: () => mark.destroy() });
       this.time.delayedCall(1900, () => label.destroy());
@@ -232,9 +235,9 @@ export class WorldScene extends LabScene {
   }
 
   showCompletionOverlay() {
-    const veil = this.add.rectangle(660, 300, 550, 132, 0x10151b, 0.92).setDepth(50);
-    const title = this.add.text(430, 255, '空间顺序 · 因果顺序', { fontSize: '25px', color: '#e1e8ee' }).setDepth(51);
-    const order = this.add.text(430, 300, this.activatedOrder.join('  →  '), { fontSize: '20px', color: '#8fd8bb' }).setDepth(51);
+    const veil = this.add.rectangle(660, 300, 550, 132, palette.background, 0.92).setDepth(50);
+    const title = this.add.text(430, 255, '空间顺序 · 因果顺序', { fontSize: '25px', color: cssColor(palette.text) }).setDepth(51);
+    const order = this.add.text(430, 300, this.activatedOrder.join('  →  '), { fontSize: '20px', color: cssColor(palette.surface) }).setDepth(51);
     this.events.once('shutdown', () => { veil.destroy(); title.destroy(); order.destroy(); });
   }
 
@@ -348,7 +351,7 @@ export class WorldScene extends LabScene {
     if (this.photo) {
       this.photo.texture.setVisible(this.mode === 'preview');
       if (this.mode === 'preview') this.photo.texture.setPosition(this.cursor.x - this.photo.width / 2,
-        this.cursor.y - this.photo.height / 2).setAlpha(0.55);
+        this.cursor.y - this.photo.height / 2).setAlpha(opacity.preview);
     }
     if (Date.now() - (this.lastCheckpointAt ?? 0) > 2000) {
       this.lastCheckpointAt = Date.now();
@@ -357,51 +360,10 @@ export class WorldScene extends LabScene {
   }
 
   draw() {
-    super.draw();
-    const graphics = this.graphics;
-    graphics.fillStyle(0x263640);
-    graphics.fillRect(this.corridor.x, this.corridor.y, this.corridor.width, this.corridor.height);
-    graphics.lineStyle(1, 0x465b68, 0.5);
-    for (const node of this.nodes) graphics.strokeRect(node.room.x, node.room.y, node.room.width, node.room.height);
-
-    for (const puzzle of this.puzzles.values()) {
-      for (const source of puzzle.sources) {
-        graphics.fillStyle(0x4c9a82).fillRect(source.x, source.y, source.width, source.height);
-        graphics.lineStyle(2, 0x9fe3c5).strokeRect(source.x + 2, source.y + 2, source.width - 4, source.height - 4);
-      }
-      for (const target of puzzle.targets) {
-        if (!this.placedTargets.has(target.id)) {
-          graphics.fillStyle(0x122027).fillRect(target.x, target.y, target.width, target.height);
-          graphics.lineStyle(2, 0x65a994).strokeRect(target.x, target.y, target.width, target.height);
-          graphics.lineStyle(1, 0x4c786e, 0.55);
-          graphics.lineBetween(target.x, target.y, target.x + target.width, target.y + target.height);
-        } else graphics.fillStyle(0x8fd8bb).fillRect(target.x, target.y, target.width, target.height);
-      }
-    }
-
-    for (const node of this.nodes) {
-      const mark = NODE_MARKS[node.id];
-      graphics.fillStyle(node.active ? mark.color : 0x617783).fillCircle(node.anchor.x, node.anchor.y, 15);
-      graphics.lineStyle(2, node.active ? 0xe1e8ee : mark.color).strokeCircle(node.anchor.x, node.anchor.y, 21);
-      const points = Array.from({ length: mark.sides }, (_, index) => {
-        const angle = Math.PI * 2 * index / mark.sides - Math.PI / 2;
-        return new Phaser.Math.Vector2(node.anchor.x + Math.cos(angle) * 10, node.anchor.y + Math.sin(angle) * 10);
-      });
-      graphics.lineStyle(2, node.active ? 0xe1e8ee : mark.color).strokePoints(points, true);
-    }
-    for (const door of this.doors) {
-      const open = this.openDoor(door);
-      graphics.fillStyle(open ? 0x31564d : 0x9b636a).fillRect(door.rect.x, door.rect.y, door.rect.width, door.rect.height);
-      door.requires.forEach((id, index) => {
-        const mark = NODE_MARKS[id];
-        const x = door.rect.x + door.rect.width / 2 + (index - (door.requires.length - 1) / 2) * 16;
-        graphics.fillStyle(this.nodeById.get(id).active ? mark.color : 0x10151b).fillCircle(x, door.rect.y + 20, 5);
-        graphics.lineStyle(1, mark.color).strokeCircle(x, door.rect.y + 20, 6);
-      });
-    }
-    if (this.mode === 'selecting') {
-      graphics.lineStyle(2, 0xffffff).strokeRect(Math.min(this.startPoint.x, this.cursor.x), Math.min(this.startPoint.y, this.cursor.y),
-        Math.abs(this.cursor.x - this.startPoint.x), Math.abs(this.cursor.y - this.startPoint.y));
+    drawWorld(this);
+    if (this.photo && this.mode === 'preview') {
+      artImage(this, 'photoFrame', 'preview', { x: this.cursor.x - this.photo.width / 2,
+        y: this.cursor.y - this.photo.height / 2, width: this.photo.width, height: this.photo.height }, 6);
     }
   }
 

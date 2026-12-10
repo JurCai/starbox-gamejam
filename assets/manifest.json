@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "images": {
+    "floor": { "path": null, "width": 200, "height": 300, "bytes": 0 },
+    "wall": { "path": null, "width": 200, "height": 300, "bytes": 0 },
+    "source": { "path": null, "width": 200, "height": 60, "bytes": 0 },
+    "surface": { "path": null, "width": 200, "height": 60, "bytes": 0 },
+    "gap": { "path": null, "width": 200, "height": 60, "bytes": 0 },
+    "anchor": { "path": null, "width": 46, "height": 46, "bytes": 0 },
+    "anchorActive": { "path": null, "width": 46, "height": 46, "bytes": 0 },
+    "doorOpen": { "path": null, "width": 60, "height": 40, "bytes": 0 },
+    "doorLocked": { "path": null, "width": 60, "height": 40, "bytes": 0 },
+    "photoFrame": { "path": null, "width": 200, "height": 60, "bytes": 0 }
+  }
+}
