@@ -32,7 +32,7 @@ Phaser 引擎单独冒烟页保留在 `tools/engine_smoke.html`。自动化逻�
 
 新增命令：python tools/validate_level.py 与 python tools/validation_checks.py。
 
-[逻辑验收页](http://localhost:8000/tools/logic_checks.html) 共 122 项（含旧 49 项、照片规则、六条 BFS+真实移动路径、版本与结构检查）。Python 另有 20 项坏数据/报告检查。真实引擎页对单片段、旋转、双片段各跑 20 轮；三类均回到 17 条纹理基线。冷缓存、指定核显设备和新玩家验收待测。详细证据与边界见 [EXPANSION_REPORT](docs/EXPANSION_REPORT.md)。
+[逻辑验收页](http://localhost:8000/tools/logic_checks.html) 共 124 项（含旧 49 项、照片规则、六条 BFS+真实移动路径、版本与结构检查）。Python 另有 20 项坏数据/报告检查。真实引擎页对单片段、旋转、双片段各跑 20 轮；三类均回到 17 条纹理基线。冷缓存、指定核显设备和新玩家验收待测。详细证据与边界见 [EXPANSION_REPORT](docs/EXPANSION_REPORT.md)，阶段判定见 [EXPANSION_ACCEPTANCE](docs/EXPANSION_ACCEPTANCE.md)。
 
 ## 正式世界操作
 
