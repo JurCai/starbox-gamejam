@@ -12,7 +12,9 @@
 python -m http.server 8000
 ```
 
-打开 `http://localhost:8000/` 或 `http://localhost:8000/index.html`。旧链接 `game.html` 会转到新入口。GitHub Pages 的每次 `master` 推送会自动发布仓库静态文件，入口为站点根路径 `index.html`。首次启用需在 GitHub 仓库 Settings → Pages → Build and deployment 中选择 **GitHub Actions**，之后可从 Actions 查看发布状态与公网链接。
+打开 `http://localhost:8000/` 或 `http://localhost:8000/index.html`。旧链接 `game.html` 会转到新入口。GitHub Pages 启用后，每次 `master` 推送会自动发布游戏静态文件，入口为站点根路径 `index.html`。首次启用需在 GitHub 仓库 Settings → Pages → Build and deployment 中选择 **GitHub Actions**，之后可从 Actions 查看发布状态与公网链接。
+
+Pages 需要仓库与账号套餐支持。免费套餐的私有仓库无法启用 Pages，需将仓库公开或升级到支持私有仓库 Pages 的套餐。`Configure Pages` 的 404 可能表示站点尚未启用，应检查 Pages 设置及套餐。工作流发布目录为 `_site`，包含游戏入口、`src/`、`levels/` 和 `vendor/`。
 
 Phaser 引擎单独冒烟页保留在 `tools/engine_smoke.html`。自动化逻辑检查在 `tools/logic_checks.html`。
 
