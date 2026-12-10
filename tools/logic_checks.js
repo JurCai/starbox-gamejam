@@ -7,10 +7,11 @@ import { WorldScene } from '../src/scenes/WorldScene.js';
 function drawable(x = 0, y = 0) {
   const object = { x, y };
   for (const method of ['setDepth', 'setOrigin', 'setAlpha', 'setVisible', 'setScrollFactor', 'setFontSize', 'draw', 'render',
-    'fillStyle', 'lineStyle', 'fillRect', 'fillRoundedRect', 'fillPoints', 'strokePoints', 'strokeRect', 'fillCircle', 'strokeCircle', 'lineBetween', 'clear']) {
+    'setWordWrapWidth', 'fillStyle', 'lineStyle', 'fillRect', 'fillRoundedRect', 'fillPoints', 'strokePoints', 'strokeRect', 'fillCircle', 'strokeCircle', 'lineBetween', 'clear']) {
     object[method] = () => object;
   }
   object.setPosition = (nextX, nextY) => { object.x = nextX; object.y = nextY; return object; };
+  object.setVisible = visible => { object.visible = visible; return object; };
   object.setText = () => object;
   object.destroy = () => { object.destroyed = true; };
   return object;
@@ -262,6 +263,47 @@ export function runWorldLogicChecks(level) {
     if (lifecycle.testTextures.size) throw new Error('重置路径泄漏照片对象');
   }
   check('连续 20 轮替换/取消/放置/重置均销毁照片对象（桩验证）', lifecycle.testTextures.size === 0);
+
+  const impact = makeWorldScene(level);
+  impact.elapsedMs = 1234;
+  impact.player.setPosition(410, 550);
+  impact.movePlayer(0, -180);
+  check('真实移动撞锁门时记录首次时间且不穿门', impact.player.y >= 512 && impact.firstImpactMs === 1234 && impact.firstImpactKind === 'locked-door');
+  impact.elapsedMs = 5000;
+  impact.beginCapture();
+  impact.movePlayer(0, -20);
+  check('再次撞门或取景被拒均不覆盖首次事件', impact.firstImpactMs === 1234 && impact.eventsLog.filter(event => event.type === 'first-impact').length === 1);
+  const rejected = makeWorldScene(level);
+  rejected.player.setPosition(660, 550);
+  rejected.beginCapture();
+  rejected.elapsedMs = 100;
+  rejected.beginCapture();
+  check('零毫秒取景拒绝事件有效且只记一次', rejected.firstImpactMs === 0 && rejected.firstImpactKind === 'rejected-capture' && rejected.eventsLog.filter(event => event.type === 'first-impact').length === 1);
+  impact.setScreenshotMode(true);
+  check('截图模式隐藏画布 HUD 与反馈', !impact.corridorHud.visible && !impact.feedbackGraphics.visible);
+  impact.setScreenshotMode(false);
+  check('退出截图模式恢复画布 HUD 与反馈', impact.corridorHud.visible && impact.feedbackGraphics.visible);
+
+  // Real localStorage roundtrip, preserving the user's existing records.
+  const store = globalThis.localStorage ?? (() => {
+    const values = new Map();
+    return { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value), removeItem: key => values.delete(key) };
+  })();
+  const previousStore = globalThis.localStorage;
+  if (!previousStore) globalThis.localStorage = store;
+  const keys = ['starbox-world-save', 'starbox-playtest-history'];
+  const oldValues = keys.map(key => store.getItem(key));
+  try {
+    WorldScene.prototype.saveCheckpoint.call(impact);
+    const restored = makeWorldScene(level);
+    WorldScene.prototype.loadSave.call(restored);
+    WorldScene.prototype.persistLog.call(restored);
+    const run = JSON.parse(store.getItem(keys[1])).find(item => item.startedAt === restored.startedAt);
+    check('首次事件时间/来源经真实存储与导出数据保留', restored.firstImpactMs === 1234 && restored.firstImpactKind === 'locked-door' && run.firstImpactMs === 1234 && run.firstImpactKind === 'locked-door');
+  } finally {
+    keys.forEach((key, index) => oldValues[index] === null ? store.removeItem(key) : store.setItem(key, oldValues[index]));
+    if (!previousStore) delete globalThis.localStorage;
+  }
 
   for (const order of ['ABCDE', 'ABDCE', 'ADBCE']) {
     const world = makeWorldScene(level);

@@ -50,7 +50,7 @@ def summarize(run: object) -> dict:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("file", type=Path, help="Tab 导出的 starbox-playtest.json")
+    parser.add_argument("file", type=Path, help="页面按钮导出的 starbox-playtest.json")
     args = parser.parse_args()
     try:
         payload = json.loads(args.file.read_text(encoding="utf-8-sig"))
@@ -68,7 +68,7 @@ def main() -> int:
     for index, run in enumerate(runs, start=1):
         duration = "未通关" if run["duration_ms"] is None else f"{run['duration_ms'] / 60000:.1f} 分钟"
         impact = "未记录" if run["first_impact_ms"] is None else f"{run['first_impact_ms'] / 60000:.1f} 分钟"
-        print(f"第 {index} 局：{duration}；首撞锁门 {impact}；非法激活 {run['invalid_attempts']}；"
+        print(f"第 {index} 局：{duration}；首次碰壁/取景拒绝 {impact}；非法激活 {run['invalid_attempts']}；"
               f"序列偏离度 {run['deviation']:.2f}；激活序 {''.join(run['order']) or '无'}")
     return 0
 

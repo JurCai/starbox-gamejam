@@ -29,6 +29,7 @@
     #tutorial span { font-size: 13px; }
     button[hidden] { display: none; }
     #help { color: var(--muted); font-size: 13px; }
+    body.screenshot-mode main > :not(#game) { visibility: hidden !important; }
   </style>
 </head>
 <body>
@@ -57,7 +58,7 @@
     <div id="game" aria-label="俯视角解谜游戏"></div>
     <div id="status" role="status" aria-live="polite">正在启动引擎…</div>
     <div id="debug"></div>
-    <div id="help">WASD / 方向键移动 · F 取景 / 取消 · E 激活 · R 重置本房间 · Esc 菜单 · Tab 调试 · M 静音 · V 终局回放</div>
+    <div id="help">WASD / 方向键移动 · F 取景 / 取消 · E 激活 · R 重置本房间 · Esc 菜单 · Tab 调试 · M 静音 · V 终局回放 · F9 截图模式</div>
   </main>
   <script>
     if (location.protocol === 'file:') {

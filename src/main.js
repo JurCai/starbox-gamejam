@@ -49,6 +49,14 @@ export const game = new Phaser.Game({
         if (event.target.matches('input, textarea, [contenteditable="true"]')) return;
         sound.unlock();
         if (event.code === 'KeyM' && !event.repeat) toggleSound();
+        if (event.code === 'F9') {
+          event.preventDefault();
+          if (event.repeat) return;
+          const enabled = !game.registry.get('screenshotMode');
+          game.registry.set('screenshotMode', enabled);
+          document.body.classList.toggle('screenshot-mode', enabled);
+          if (game.scene.isActive('World')) game.scene.getScene('World').setScreenshotMode(enabled);
+        }
       });
       muteButton.addEventListener('click', toggleSound);
       document.querySelector('[data-action="replay"]').addEventListener('click', () => {

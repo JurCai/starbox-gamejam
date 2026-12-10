@@ -25,6 +25,9 @@ export class WorldScene extends LabScene {
     this.eventsLog = [];
     this.invalidAttempts = 0;
     this.firstImpactMs = null;
+    this.firstImpactKind = null;
+    this.lastLockedDoor = null;
+    this.screenshotMode = this.registry?.get('screenshotMode') ?? false;
     this.startedAt = Date.now();
     this.elapsedMs = 0;
     this.completedAt = null;
@@ -51,6 +54,8 @@ export class WorldScene extends LabScene {
       this.floors.push(room, { x: room.x + room.width / 2 - 30, y: room.y + room.height, width: 60,
         height: this.corridor.y - room.y - room.height });
       this.label(room.x + 12, room.y + 12, node.id, cssColor(palette.text)).setFontSize(19);
+      this.label(room.x + 12, room.y + 45, node.story, cssColor(palette.muted))
+        .setFontSize(12).setWordWrapWidth(176);
     }
     this.targetById = new Map();
     for (const puzzle of this.puzzles.values()) {
@@ -64,7 +69,8 @@ export class WorldScene extends LabScene {
     }
     this.syncWalls();
     this.player.setFillStyle?.(palette.player);
-    this.label(42, 620, '共享走廊   A · C · E · B · D', cssColor(palette.muted)).setScrollFactor(0);
+    this.corridorHud = this.label(42, 620, '共享走廊   A · C · E · B · D', cssColor(palette.muted)).setScrollFactor(0);
+    this.setScreenshotMode(this.screenshotMode);
     this.setInstructions('从 A 开始。走近锚点按 E 激活；F 取景，拖拽框住青绿色片段，松手后把半透明照片放到对应裂隙。');
     this.setStatus(this.saveLoaded ? '已恢复上次的世界检查点。' : '世界尚未闭合。先找到 A 房的锚点。');
     if (this.completed) {
@@ -99,6 +105,45 @@ export class WorldScene extends LabScene {
 
   openDoor(door) {
     return door.requires.every(id => this.nodeById.get(id).active);
+  }
+
+  // Observe the same <=6px collision probes used by LabScene; blocked players
+  // never overlap a door at their final position, so tick-time overlap misses it.
+  movePlayer(dx, dy) {
+    this.checkingMovement = true;
+    this.bumpedDoor = null;
+    try { super.movePlayer(dx, dy); } finally { this.checkingMovement = false; }
+    this.lastLockedDoor = this.bumpedDoor;
+  }
+
+  walkable(x, y) {
+    if (this.checkingMovement) {
+      const door = this.doors.find(item => !this.openDoor(item) && overlaps(footprint(x, y, 24), item.rect));
+      if (door) {
+        this.bumpedDoor = door.id;
+        this.recordFirstImpact('locked-door', { door: door.id });
+        if (this.lastLockedDoor !== door.id) {
+          this.setStatus('门被挡住了。门上的刻印会告诉你还缺几段因果。');
+          this.lastLockedDoor = door.id;
+        }
+      }
+    }
+    return super.walkable(x, y);
+  }
+
+  recordFirstImpact(kind, data = {}) {
+    if (this.firstImpactMs !== null || this.completed) return;
+    this.firstImpactMs = this.elapsedMs;
+    this.firstImpactKind = kind;
+    this.log('first-impact', { kind, firstImpactMs: this.firstImpactMs, ...data });
+    this.saveCheckpoint();
+  }
+
+  setScreenshotMode(enabled) {
+    this.screenshotMode = enabled;
+    this.corridorHud?.setVisible(!enabled);
+    this.feedbackGraphics?.setVisible(!enabled);
+    for (const object of this.replayObjects ?? []) object.setVisible(!enabled);
   }
 
   syncWalls() {
@@ -264,6 +309,7 @@ export class WorldScene extends LabScene {
 
   showCompletionOverlay() {
     showReplay(this);
+    this.setScreenshotMode(this.screenshotMode);
     const button = globalThis.document?.querySelector('[data-action="replay"]');
     if (button) button.hidden = false;
   }
@@ -280,6 +326,7 @@ export class WorldScene extends LabScene {
   }
 
   rejectCapture(text, point) {
+    this.recordFirstImpact('rejected-capture');
     this.mode = 'idle';
     this.freezeMovement = false;
     this.feedback(text, 'reject', point);
@@ -329,7 +376,8 @@ export class WorldScene extends LabScene {
   persistLog() {
     const history = JSON.parse(localStorage.getItem('starbox-playtest-history') || '[]');
     const run = { startedAt: this.startedAt, activatedOrder: [...this.activatedOrder], invalidAttempts: this.invalidAttempts,
-      firstImpactMs: this.firstImpactMs, elapsedMs: this.elapsedMs, completedAt: this.completedAt, events: this.eventsLog };
+      firstImpactMs: this.firstImpactMs, firstImpactKind: this.firstImpactKind,
+      elapsedMs: this.elapsedMs, completedAt: this.completedAt, events: this.eventsLog };
     const existing = history.findIndex(item => item.startedAt === this.startedAt);
     if (existing < 0) history.push(run); else history[existing] = run;
     localStorage.setItem('starbox-playtest-history', JSON.stringify(history.slice(-30)));
@@ -339,7 +387,8 @@ export class WorldScene extends LabScene {
     const node = this.currentNode();
     const save = { activated: this.activatedOrder, placed: [...this.placedTargets], player: { x: this.player.x, y: this.player.y },
       room: node?.id ?? 'A', startedAt: this.startedAt, invalidAttempts: this.invalidAttempts,
-      firstImpactMs: this.firstImpactMs, elapsedMs: this.elapsedMs, completedAt: this.completedAt, events: this.eventsLog };
+      firstImpactMs: this.firstImpactMs, firstImpactKind: this.firstImpactKind,
+      elapsedMs: this.elapsedMs, completedAt: this.completedAt, events: this.eventsLog };
     localStorage.setItem(SAVE_KEY, JSON.stringify(save));
   }
 
@@ -360,6 +409,7 @@ export class WorldScene extends LabScene {
     this.completed = this.nodeById.get('E').active;
     this.invalidAttempts = save.invalidAttempts || 0;
     this.firstImpactMs = save.firstImpactMs ?? null;
+    this.firstImpactKind = save.firstImpactKind ?? null;
     this.eventsLog = Array.isArray(save.events) ? save.events : [];
     this.saveLoaded = true;
   }
@@ -409,16 +459,6 @@ export class WorldScene extends LabScene {
       this.log('room-entered', { node: node.id });
       this.saveCheckpoint();
     }
-    const lockedDoor = this.doors.find(door => !this.openDoor(door) &&
-      overlaps(footprint(this.player.x, this.player.y, 24), door.rect));
-    if (lockedDoor) {
-      if (this.firstImpactMs === null) {
-        this.firstImpactMs = this.elapsedMs;
-        this.log('first-locked-door', { door: lockedDoor.id, firstImpactMs: this.firstImpactMs });
-      }
-      if (this.lastLockedDoor !== lockedDoor.id) this.setStatus('门被挡住了。门上的刻印会告诉你还缺几段因果。');
-    }
-    this.lastLockedDoor = lockedDoor?.id;
     if (node?.id === 'C' && (this.nodeById.get('B').active || this.nodeById.get('D').active) && !this.storyShown) {
       this.storyShown = true;
       this.setStatus(node.story);
