@@ -39,7 +39,10 @@ export const WorldSession = {
     this.saveCheckpoint();
   },
   activateNearby() {
-    const node = this.nodes.find(item => Math.hypot(this.player.x - item.anchor.x, this.player.y - item.anchor.y) <= 58);
+    const node = this.state.presentNodes.filter(item => !item.active &&
+      Math.hypot(this.player.x - item.anchor.x, this.player.y - item.anchor.y) <= 58)
+      .sort((a, b) => Math.hypot(this.player.x - a.anchor.x, this.player.y - a.anchor.y) -
+        Math.hypot(this.player.x - b.anchor.x, this.player.y - b.anchor.y))[0];
     if (!node) {
       this.setStatus('走近图形锚点后按 E。');
       return false;
@@ -62,6 +65,7 @@ export const WorldSession = {
     sound.play('activate');
     this.log('anchor-activated', { node: node.id, order: [...this.activatedOrder] });
     this.syncWalls();
+    this.ensureSafePlayer();
     this.showCausalPulse(node);
     this.setStatus(`${node.id} 房锚点已响应，光沿新开启的因果边流向远处。`);
     this.triggerBeats('activation', node.roomId, node.id);
@@ -102,6 +106,7 @@ export const WorldSession = {
     this.syncWalls();
     const entry = room.entry;
     this.player.setPosition(entry.x, entry.y);
+    WorldHud.showRoomStory.call(this);
     this.log('room-reset', { room: room.id });
     this.saveCheckpoint();
     this.setStatus(`${room.id} 房的照片与裂隙已重置，已激活的锚点保留。`);

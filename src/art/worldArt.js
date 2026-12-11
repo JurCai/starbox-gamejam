@@ -32,10 +32,10 @@ export function drawWorld(scene) {
   g.lineStyle(line.grid, p.grid, opacity.grid);
   for (let x = 32; x < scene.world.width; x += 40) g.lineBetween(x, 32, x, scene.world.height - 32);
   for (let y = 32; y < scene.world.height; y += 40) g.lineBetween(32, y, scene.world.width - 32, y);
-  for (const node of scene.nodes) {
-    const r = node.room;
+  for (const room of scene.level.rooms) {
+    const r = room.rect;
     g.lineStyle(line.outline, p.edge).strokeRect(r.x, r.y, r.width, r.height);
-    artImage(scene, 'wall', node.id, r);
+    artImage(scene, 'wall', room.id, r);
   }
   for (const [index, wall] of (scene.level.walls ?? []).entries()) {
     g.fillStyle(p.edge).fillRect(wall.x, wall.y, wall.width, wall.height);
@@ -44,6 +44,7 @@ export function drawWorld(scene) {
   }
   for (const source of scene.level.sources) {
     const r = source.rect, visible = scene.state.visible(source);
+    if (source.concealed && !visible) continue;
     g.fillStyle(visible ? p.source : p.background).fillRect(r.x, r.y, r.width, r.height);
     g.lineStyle(visible ? line.outline : line.grid, visible ? p.sourceEdge : p.muted, visible ? 1 : 0.45).strokeRect(r.x, r.y, r.width, r.height);
     if (visible) artImage(scene, 'source', source.id, r, 2);
@@ -51,6 +52,7 @@ export function drawWorld(scene) {
     if (source.directional && visible) drawDirection(marks, r);
   }
   for (const target of scene.level.targets) {
+    if (!scene.state.visible(target)) continue;
     const placed = scene.placedTargets.has(target.id);
     const pieces = scene.level.patterns[target.accepts[0].pattern].pieces;
     for (const [index, piece] of pieces.entries()) {
@@ -64,7 +66,7 @@ export function drawWorld(scene) {
       if (target.directional) drawDirection(marks, r, target.accepts[0].quarterTurns);
     }
   }
-  for (const node of scene.nodes) {
+  for (const node of scene.state.presentNodes) {
     drawMark(marks, node.mark ?? node.id, node.anchor.x, node.anchor.y, 16, node.active);
     marks.lineStyle(line.outline, nodeMark(node.mark ?? node.id).color).strokeCircle(node.anchor.x, node.anchor.y, 23);
     artImage(scene, node.active ? 'anchorActive' : 'anchor', node.id,

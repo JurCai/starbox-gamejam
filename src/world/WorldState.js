@@ -13,6 +13,10 @@ export class WorldState {
     this.activatedOrder = [];
   }
   get completed() { return this.nodeById.get(this.level.completionNode)?.active ?? false; }
+  get presentNodes() {
+    const visible = this.nodes.filter(node => this.visible(node));
+    return visible.filter(node => !visible.some(other => other.replaces === node.id));
+  }
   unmet(nodeId) {
     return (this.nodeById.get(nodeId)?.requiredTargets ?? []).filter(id => !this.placedTargets.has(id)).map(id => this.targetById.get(id));
   }
@@ -24,7 +28,7 @@ export class WorldState {
     return true;
   }
   place(id) {
-    if (!this.targetById.has(id) || this.placedTargets.has(id)) return false;
+    if (!this.targetById.has(id) || this.placedTargets.has(id) || !this.visible(this.targetById.get(id))) return false;
     this.placedTargets.add(id);
     return true;
   }

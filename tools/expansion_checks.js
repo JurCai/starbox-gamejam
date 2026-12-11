@@ -78,7 +78,7 @@ export function runExpansionChecks(level, solutions) {
       resumedPrefixes++;
     }
     check(`BFS + 真实 movePlayer 完整路径 ${order}`, scene.completed && scene.activatedOrder.join('') === order && scene.placedTargets.size === level.targets.length);
-    check('逐锚点版本化存档恢复并继续路径 ' + order, resumedPrefixes === 8);
+    check('逐锚点版本化存档恢复并继续路径 ' + order, resumedPrefixes === level.nodes.length);
     check('实际房间路线日志 ' + order, scene.eventsLog.filter(event => event.type === 'room-entered' && event.room).length > 8);
     scene.showCompletionOverlay();
     scene.toggleReplay(); scene.toggleReplay();

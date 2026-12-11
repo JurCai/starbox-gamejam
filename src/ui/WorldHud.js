@@ -7,18 +7,25 @@ export const WorldHud = {
   roomLabels() {
     const level = this.level;
     this.roomStories = new Map();
+    this.roomLabelObjects = new Map();
     for (const room of level.rooms) {
-      this.label(room.rect.x + 12, room.rect.y + 12, room.id, cssColor(palette.text)).setFontSize(19);
+      this.roomLabelObjects.set(room.id, this.label(room.rect.x + 12, room.rect.y + 12, room.id, cssColor(palette.text)).setFontSize(19));
     }
   },
   updateRoomStories() {
     for (const room of this.level.rooms) {
-      const nodes = this.nodes.filter(node => node.roomId === room.id);
-      const targets = this.level.targets.filter(target => target.room === room.id);
+      const phase = [...(room.phases ?? [])].reverse().find(phase => requirementsMet(phase.when, this.state));
+      const story = { ...room, ...phase };
+      const nodes = this.state.presentNodes.filter(node => node.roomId === room.id);
+      const targetIds = new Set(nodes.flatMap(node => node.requiredTargets));
+      const targets = this.level.targets.filter(target => targetIds.has(target.id));
       const active = nodes.length && nodes.every(node => node.active);
       const repaired = targets.length && targets.every(target => this.placedTargets.has(target.id));
-      const text = (active ? room.storyActive : repaired ? room.storyRepaired : null) ?? room.story.join(' ');
+      const text = (active ? story.storyActive : repaired ? story.storyRepaired : null) ?? story.story.join(' ');
       this.roomStories?.set(room.id, text);
+      this.roomLabelObjects?.get(room.id)?.setText(story.label ?? room.id);
+      this.roomLabelObjects?.get(room.id)?.setPosition(room.rect.x + 12,
+        room.rect.y + (phase?.labelOffsetY ?? 12));
     }
     WorldHud.showRoomStory.call(this);
   },

@@ -47,7 +47,7 @@ export function showReplay(scene) {
     objects.push(pager);
   }
   label(166, 330, '已发生的因果与激活顺序', palette.text, 17);
-  const causal = new Map(data.order.map((id, index) => [id, { x: 210 + index * 96, y: 385 }]));
+  const causal = new Map(data.order.map((id, index) => [id, { x: 210 + index * Math.min(96, 720 / Math.max(1, data.order.length - 1)), y: 385 }]));
   for (const [index, [from, to]] of data.edges.entries()) {
     if (!causal.has(from) || !causal.has(to)) continue;
     const start = causal.get(from), end = causal.get(to), y = 424 + index * 12;

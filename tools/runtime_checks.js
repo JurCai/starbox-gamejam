@@ -1,5 +1,6 @@
 const output = document.getElementById('result');
-const saved = new Map(['starbox-world-save', 'starbox-playtest-history', 'starbox-save:v2:expansion', 'starbox-playtest-history:v2'].map(key => [key, localStorage.getItem(key)]));
+const runtimeLevel = new URLSearchParams(location.search).get('level') === 'return' ? 'return' : 'expansion';
+const saved = new Map(['starbox-world-save', 'starbox-playtest-history', 'starbox-save:v2:expansion', 'starbox-save:v2:return', 'starbox-playtest-history:v2'].map(key => [key, localStorage.getItem(key)]));
 let restored = false;
 function restore() {
   if (restored) return;
@@ -12,6 +13,7 @@ window.addEventListener('pagehide', restore);
 localStorage.removeItem('starbox-world-save');
 localStorage.removeItem('starbox-playtest-history');
 localStorage.removeItem('starbox-save:v2:expansion');
+localStorage.removeItem('starbox-save:v2:return');
 localStorage.removeItem('starbox-playtest-history:v2');
 const frame = document.createElement('iframe');
 const errors = [];
@@ -27,21 +29,29 @@ window.startRuntimeChecks = async game => {
   try {
     let scene = await waitWorld(game);
     const firstFrameMs = frame.contentWindow.performance.getEntriesByName('starbox-cold-start')[0]?.duration;
-    const solutions = await fetch('./fixtures/expansion_solutions.json').then(r => r.json());
+    const solutions = await fetch('./fixtures/' + (runtimeLevel === 'return' ? 'return' : 'expansion') + '_solutions.json').then(r => r.json());
     const textureCount = () => game.textures.getTextureKeys().length;
     const baseline = textureCount();
     const categories = [];
     let peak = baseline;
     // These positions isolate engine lifecycle behavior. Full completion is proved
     // separately using BFS + actual movePlayer in expansion_checks.js.
-    const prepare = () => {
+    const prepare = targetId => {
       scene.disposePhoto();
       scene.placedTargets.clear();
       scene.activatedOrder = [];
       for (const node of scene.nodes) node.active = false;
+      scene.completed = false; scene.completedAt = null;
+      if (targetId === 'I.restore') {
+        scene.activatedOrder = Array.from('ABCDEFGH');
+        for (const id of scene.activatedOrder) scene.nodeById.get(id).active = true;
+        scene.placedTargets = new Set(scene.level.targets.filter(t => t.id !== targetId).map(t => t.id));
+      }
       scene.syncWalls();
     };
-    for (const [name, targetId] of [['single', 'A.bridge'], ['rotation', 'F.turn'], ['pair', 'G.pair']]) {
+    const scenarios = [['single', 'A.bridge'], ['rotation', 'F.turn'], ['pair', 'G.pair']];
+    if (runtimeLevel === 'return') scenarios.push(['return', 'I.restore']);
+    for (const [name, targetId] of scenarios) {
       const solution = solutions.placements[targetId];
       const afterRounds = [];
       const capture = () => {
@@ -58,7 +68,7 @@ window.startRuntimeChecks = async game => {
         peak = Math.max(peak, textureCount());
       };
       for (let index = 0; index < 20; index++) {
-        prepare(); capture();
+        prepare(targetId); capture();
         const previous = scene.photo.texture.texture.key;
         capture();
         check('replacement disposed', !game.textures.exists(previous));
@@ -69,15 +79,16 @@ window.startRuntimeChecks = async game => {
         check('placement ' + name, scene.placePhoto(solution.point));
         await nextFrame(game);
         const room = scene.level.rooms.find(r => r.id === solution.originRoom);
-        check('repaired story visible with placement feedback', scene.roomStory === room.storyRepaired &&
-          frame.contentDocument.getElementById('room-story').textContent === room.storyRepaired);
+        const repairedStory = name === 'return' ? room.phases[0].storyRepaired : room.storyRepaired;
+        check('repaired story visible with placement feedback', scene.roomStory === repairedStory &&
+          frame.contentDocument.getElementById('room-story').textContent === repairedStory);
         check('placement disposal', textureCount() === baseline);
-        scene.resetCurrentRoom(); capture(); scene.resetCurrentRoom();
+        scene.resetCurrentRoom(); prepare(targetId); capture(); scene.resetCurrentRoom();
         await nextFrame(game);
         afterRounds.push(textureCount());
         check('reset disposal ' + name + index, !scene.freezeMovement && textureCount() === baseline);
       }
-      capture();
+      prepare(targetId); capture();
       frame.contentWindow.dispatchEvent(new frame.contentWindow.Event('blur'));
       check('blur disposal', !scene.photo && !scene.freezeMovement && textureCount() === baseline);
       scene.player.setPosition(solution.fromPoint.x, solution.fromPoint.y);
@@ -106,6 +117,7 @@ window.startRuntimeChecks = async game => {
     }
     const resources = frame.contentWindow.performance.getEntriesByType('resource');
     const result = {
+      levelId: runtimeLevel,
       checkedAt: new Date().toISOString(), userAgent: navigator.userAgent,
       renderer: game.renderer.type, firstFrameMs: Math.round(firstFrameMs),
       fps: +(1000 * intervals.length / intervals.reduce((a, b) => a + b, 0)).toFixed(1),
@@ -119,6 +131,7 @@ window.startRuntimeChecks = async game => {
     game.loop.stop(); // Stop test checkpoint writes before restoring the original run.
     restore();
     output.textContent = `PASS · 三类各 20 轮纹理生命周期 + 场景重启\n${JSON.stringify(result, null, 2)}`;
+    output.textContent = output.textContent.replace('三类', categories.length + ' 类');
   } catch (error) {
     game.loop.stop();
     restore();
@@ -133,5 +146,5 @@ frame.addEventListener('load', () => {
   script.textContent = `import { game } from ${JSON.stringify(new URL('../src/main.js', location.href).href)}; parent.startRuntimeChecks(game);`;
   frame.contentDocument.body.append(script);
 });
-frame.src = '../index.html?level=expansion';
+frame.src = '../index.html?level=' + runtimeLevel;
 document.body.append(frame);

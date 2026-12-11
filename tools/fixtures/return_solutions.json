@@ -1,0 +1,265 @@
+{
+  "placements": {
+    "A.bridge": {
+      "originRoom": "A",
+      "fromPoint": {
+        "x": 160,
+        "y": 420
+      },
+      "frame": {
+        "x": 60,
+        "y": 380,
+        "width": 200,
+        "height": 60
+      },
+      "target": "A.bridge",
+      "placeFrom": {
+        "x": 160,
+        "y": 478
+      },
+      "point": {
+        "x": 160.0,
+        "y": 340.0
+      },
+      "quarterTurns": 0
+    },
+    "B.bridge": {
+      "originRoom": "B",
+      "fromPoint": {
+        "x": 910,
+        "y": 420
+      },
+      "frame": {
+        "x": 810,
+        "y": 380,
+        "width": 200,
+        "height": 60
+      },
+      "target": "B.bridge",
+      "placeFrom": {
+        "x": 910,
+        "y": 478
+      },
+      "point": {
+        "x": 910.0,
+        "y": 340.0
+      },
+      "quarterTurns": 0
+    },
+    "C.bridge": {
+      "originRoom": "B",
+      "fromPoint": {
+        "x": 910,
+        "y": 280
+      },
+      "frame": {
+        "x": 810,
+        "y": 240,
+        "width": 200,
+        "height": 40
+      },
+      "target": "C.bridge",
+      "placeFrom": {
+        "x": 410,
+        "y": 478
+      },
+      "point": {
+        "x": 410.0,
+        "y": 330.0
+      },
+      "quarterTurns": 0
+    },
+    "D.bridge-1": {
+      "originRoom": "D",
+      "fromPoint": {
+        "x": 1160,
+        "y": 430
+      },
+      "frame": {
+        "x": 1060,
+        "y": 410,
+        "width": 200,
+        "height": 40
+      },
+      "target": "D.bridge-1",
+      "placeFrom": {
+        "x": 1160,
+        "y": 478
+      },
+      "point": {
+        "x": 1160.0,
+        "y": 370.0
+      },
+      "quarterTurns": 0
+    },
+    "D.bridge-2": {
+      "originRoom": "D",
+      "fromPoint": {
+        "x": 1160,
+        "y": 320
+      },
+      "frame": {
+        "x": 1060,
+        "y": 300,
+        "width": 200,
+        "height": 40
+      },
+      "target": "D.bridge-2",
+      "placeFrom": {
+        "x": 1160,
+        "y": 478
+      },
+      "point": {
+        "x": 1160.0,
+        "y": 270.0
+      },
+      "quarterTurns": 0
+    },
+    "E.target-C": {
+      "originRoom": "C",
+      "fromPoint": {
+        "x": 410,
+        "y": 260
+      },
+      "frame": {
+        "x": 310,
+        "y": 200,
+        "width": 200,
+        "height": 40
+      },
+      "target": "E.target-C",
+      "placeFrom": {
+        "x": 660,
+        "y": 478
+      },
+      "point": {
+        "x": 660.0,
+        "y": 330.0
+      },
+      "quarterTurns": 0
+    },
+    "E.target-D": {
+      "originRoom": "D",
+      "fromPoint": {
+        "x": 1160,
+        "y": 210
+      },
+      "frame": {
+        "x": 1060,
+        "y": 170,
+        "width": 200,
+        "height": 40
+      },
+      "target": "E.target-D",
+      "placeFrom": {
+        "x": 660,
+        "y": 478
+      },
+      "point": {
+        "x": 660.0,
+        "y": 250.0
+      },
+      "quarterTurns": 0
+    },
+    "F.turn": {
+      "originRoom": "F",
+      "fromPoint": {
+        "x": 280,
+        "y": 1000
+      },
+      "frame": {
+        "x": 200,
+        "y": 980,
+        "width": 200,
+        "height": 40
+      },
+      "target": "F.turn",
+      "placeFrom": {
+        "x": 330,
+        "y": 1100
+      },
+      "point": {
+        "x": 430,
+        "y": 1140
+      },
+      "quarterTurns": 1
+    },
+    "G.pair": {
+      "originRoom": "G",
+      "fromPoint": {
+        "x": 1080,
+        "y": 1150
+      },
+      "frame": {
+        "x": 984,
+        "y": 1120,
+        "width": 240,
+        "height": 120
+      },
+      "target": "G.pair",
+      "placeFrom": {
+        "x": 1080,
+        "y": 1140
+      },
+      "point": {
+        "x": 1080,
+        "y": 1040
+      },
+      "quarterTurns": 0
+    },
+    "H.stitch": {
+      "originRoom": "H",
+      "fromPoint": {
+        "x": 700,
+        "y": 1220
+      },
+      "frame": {
+        "x": 590,
+        "y": 1200,
+        "width": 180,
+        "height": 120
+      },
+      "target": "H.stitch",
+      "placeFrom": {
+        "x": 700,
+        "y": 1200
+      },
+      "point": {
+        "x": 710,
+        "y": 1080
+      },
+      "quarterTurns": 1
+    },
+    "I.restore": {
+      "originRoom": "A",
+      "fromPoint": {
+        "x": 160,
+        "y": 260
+      },
+      "frame": {
+        "x": 76,
+        "y": 172,
+        "width": 152,
+        "height": 88
+      },
+      "target": "I.restore",
+      "placeFrom": {
+        "x": 160,
+        "y": 260
+      },
+      "point": {
+        "x": 160,
+        "y": 234
+      },
+      "quarterTurns": 1
+    }
+  },
+  "orders": [
+    "ABCDEFGHI",
+    "ABCDEGFHI",
+    "ABDCEFGHI",
+    "ABDCEGFHI",
+    "ADBCEFGHI",
+    "ADBCEGFHI"
+  ]
+}

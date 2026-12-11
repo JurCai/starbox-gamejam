@@ -29,6 +29,11 @@ export class SaveStore {
       if (!this.level.nodes.find(node => node.id === id).deps.every(dep => active.has(dep))) return fail('invalid');
       active.add(id);
     }
+    for (const id of value.placed) {
+      const when = this.level.targets.find(target => target.id === id).when ?? {};
+      if (!(when.anchors ?? []).every(anchor => active.has(anchor)) ||
+        (when.notAnchors ?? []).some(anchor => active.has(anchor))) return fail('invalid');
+    }
     return { value };
   }
   save(value) {

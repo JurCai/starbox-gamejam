@@ -12,6 +12,7 @@ export class CollisionWorld {
   snapshot() {
     const surfaces = [], walls = [...(this.level.walls ?? []), ...this.level.doors.filter(door => !this.open(door)).map(door => door.rect)];
     for (const target of this.level.targets) {
+      if (!this.state.visible(target)) continue;
       const regions = this.regions(target);
       (this.state.placedTargets.has(target.id) ? surfaces : walls).push(...regions);
     }

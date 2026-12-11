@@ -33,12 +33,15 @@ export function validateLevel(level) {
   const refs = (ids, map, name) => assert(Array.isArray(ids) && new Set(ids).size === ids.length && ids.every(id => map.has(id)), name + ' reference invalid');
   const when = (condition = {}, name) => {
     refs(condition.anchors ?? [], nodes, name);
+    refs(condition.notAnchors ?? [], nodes, name);
     refs(condition.targets ?? [], targets, name);
   };
   const owners = new Map();
   for (const node of nodes.values()) {
     assert(rooms.has(node.room) && finite(node.anchor?.x) && finite(node.anchor?.y), node.id + ' room/anchor invalid');
     refs(node.deps, nodes, node.id); refs(node.requiredTargets, targets, node.id);
+    when(node.when, node.id);
+    assert(!node.replaces || (nodes.has(node.replaces) && node.replaces !== node.id && nodes.get(node.replaces).room === node.room), node.id + ' replacement invalid');
     for (const id of node.requiredTargets) { assert(targets.get(id).room === node.room && !owners.has(id), id + ' ownership invalid'); owners.set(id, node.id); }
     assert(!(level.walls ?? []).some(wall => overlaps({ x: node.anchor.x - 12, y: node.anchor.y - 12, width: 24, height: 24 }, wall)), node.id + ' anchor in wall');
   }
@@ -55,6 +58,8 @@ export function validateLevel(level) {
     assert(Math.min(...pattern.pieces.map(p => p.x)) === 0 && Math.min(...pattern.pieces.map(p => p.y)) === 0, id + ' not normalized');
   }
   for (const target of targets.values()) {
+    when(target.when, target.id);
+    assert(!(target.when?.targets?.length), target.id + ' target visibility must use anchors');
     assert(Array.isArray(target.accepts) && target.accepts.length, target.id + ' accepts empty');
     let shape;
     for (const option of target.accepts) {
@@ -78,6 +83,10 @@ export function validateLevel(level) {
   for (const beat of level.beats ?? []) { when(beat.when, beat.id); refs(beat.anchors ?? [], nodes, beat.id); refs(beat.anyAnchors ?? [], nodes, beat.id); assert(!beat.room || rooms.has(beat.room), 'beat room invalid'); }
   if (level.tutorial) { assert(rooms.has(level.tutorial.room) && nodes.has(level.tutorial.node), 'tutorial invalid'); refs(level.tutorial.targets, targets, 'tutorial'); }
   const state = new WorldState(level), world = new CollisionWorld(level, state);
+  for (const room of rooms.values()) for (const phase of room.phases ?? []) {
+    when(phase.when, room.id);
+    assert(Array.isArray(phase.story) && phase.story.every(text => typeof text === 'string'), room.id + ' phase story invalid');
+  }
   assert(world.safe(level.spawn), 'spawn not walkable');
   return level;
 }

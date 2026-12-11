@@ -35,4 +35,12 @@ r=report([legacy,failed]); assert r['summary']['main']['completion_rate']==1 and
 assert r['runs'][1]['placements']==1 and r['runs'][1]['first_cross_ms']==150 and r['runs'][1]['room_ms']['A']==3000
 assert r['summary']['expansion']['rejected_reasons']=={'count':1} and r['summary']['expansion']['resets']==1
 passed.extend(['legacy/v2 success/failure rate','placement event deduplication','cross-room and room duration','reject and reset metrics'])
+return_level=json.loads(Path('levels/return.json').read_text(encoding='utf-8'))
+assert len(validate(return_level)['orders'])==6
+self_locked=deepcopy(return_level)
+for source in self_locked['sources']:
+    if source['id'].startswith('I.'): source['when']={'anchors':['I']}
+try: validate(self_locked)
+except InvalidLevel: passed.append('I source cannot depend on its own activation')
+else: raise AssertionError('Accepted self-locked return finale')
 print(str(len(passed))+' checks passed: '+', '.join(passed))

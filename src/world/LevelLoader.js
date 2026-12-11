@@ -1,4 +1,4 @@
-export const LEVEL_PATHS = Object.freeze({ main: 'levels/main.json', expansion: 'levels/expansion.json' });
+export const LEVEL_PATHS = Object.freeze({ main: 'levels/main.json', expansion: 'levels/expansion.json', return: 'levels/return.json' });
 export function selectedLevel(search = '') {
   const id = new URLSearchParams(search).get('level');
   return Object.hasOwn(LEVEL_PATHS, id) ? id : 'expansion';

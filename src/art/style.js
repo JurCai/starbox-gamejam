@@ -15,6 +15,7 @@ export const nodeMarks = {
   E: { color: 0xc4a6e8, sides: 7 },
   F: { color: 0x75c7d6, sides: 4 }, G: { color: 0xdba5bc, sides: 6 },
   H: { color: 0xcbdc83, sides: 8 },
+  I: { color: 0xe9c776, sides: 8 },
 };
 
 export function nodeMark(id) {

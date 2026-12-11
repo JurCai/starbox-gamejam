@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>A / I 回溯阶段试玩</title>
+<style>body{margin:12px;background:#10151b;color:#e1e8ee;font:15px system-ui}button{padding:10px;margin:4px}iframe{border:0;width:100%;height:1050px}</style>
+<h1>A / I 回溯阶段试玩</h1>
+<p>隔离测试局：预先准备 H 后状态，只用于查看转变和键鼠操作，不作为完整通关证据。离开本页恢复该来源原存档。不要同时打开同源游戏。</p>
+<button id="at-a" disabled>查看变化后的 A / I</button>
+<button id="at-h" disabled>从 H 开始走回 A</button>
+<p id="result">正在启动…</p>
+<iframe title="回溯阶段游戏" id="preview"></iframe>
+<script type="module">
+const keys = ['starbox-save:v2:return', 'starbox-playtest-history:v2'];
+const saved = keys.map(key => localStorage.getItem(key));
+const frame = document.getElementById('preview');
+let game;
+const restore = () => { game?.loop.stop(); keys.forEach((key,i) => saved[i] === null ? localStorage.removeItem(key) : localStorage.setItem(key,saved[i])); };
+window.addEventListener('pagehide', restore);
+const prepare = atH => {
+  const scene = game.scene.getScene('World');
+  scene.disposePhoto(); scene.completed = false; scene.completedAt = null;
+  scene.activatedOrder = Array.from('ABCDEFGH');
+  for (const node of scene.nodes) node.active = scene.activatedOrder.includes(node.id);
+  scene.placedTargets = new Set(scene.level.targets.filter(t => t.id !== 'I.restore').map(t => t.id));
+  const point = atH ? scene.nodeById.get('H').anchor : {x:160,y:260};
+  scene.player.setPosition(point.x, point.y);
+  scene.syncWalls(); scene.ensureSafePlayer(); scene.observeRoom();
+  scene.setStatus(atH ? '起点的刻印仍在回应：走回上层最左侧的 A 房。' : '临时回溯局已准备。F 框取初始轮廓，Q 旋转，点击新裂隙；原锚点按 E 完成。');
+  document.getElementById('result').textContent = '已准备 H 后状态：A 标签变为 A / I，原 A 锚点改为 I 刻印，终局裂隙与三片源显影。';
+};
+window.startReturnPreview = async value => {
+  game = value;
+  while (!game.scene.isActive('World')) await new Promise(resolve => game.events.once('postrender', resolve));
+  prepare(false);
+  for (const id of ['at-a','at-h']) document.getElementById(id).disabled = false;
+};
+document.getElementById('at-a').onclick = () => prepare(false);
+document.getElementById('at-h').onclick = () => prepare(true);
+frame.onload = () => {
+  const script = frame.contentDocument.createElement('script'); script.type = 'module';
+  script.textContent = 'import { game } from "../src/main.js"; parent.startReturnPreview(game);';
+  frame.contentDocument.body.append(script);
+};
+frame.src = '../index.html?level=return';
+</script>
+</html>

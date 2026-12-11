@@ -1,0 +1,23 @@
+{
+  "levelId": "return",
+  "checkedAt": "2026-12-11T11:46:16.250Z",
+  "environment": "Windows 10 / Chromium 158 / Phaser WebGL renderer=2",
+  "firstFrameMs": 1017,
+  "fps": 165.3,
+  "p95FrameMs": 6.4,
+  "textures": {
+    "baseline": 9,
+    "peak": 10,
+    "final": 9,
+    "categories": [
+      {"name": "single", "rounds": 20, "everyRoundEnd": 9, "afterRestart": 9},
+      {"name": "rotation", "rounds": 20, "everyRoundEnd": 9, "afterRestart": 9},
+      {"name": "pair", "rounds": 20, "everyRoundEnd": 9, "afterRestart": 9},
+      {"name": "return", "rounds": 20, "everyRoundEnd": 9, "afterRestart": 9}
+    ]
+  },
+  "engineTransferSize": 0,
+  "gameCapturedErrors": [],
+  "browserOuterError": "MutationObserver.observe parameter is not Node; no app source stack, same as prior harness runs",
+  "limits": ["Cached engine, not cold start evidence", "GPU model not recorded", "Lifecycle positions prepared in test harness; full routes verified separately with BFS and actual movePlayer", "Later label positioning and hidden-target state guard do not alter texture lifecycle; final logic run passed 223 checks"]
+}

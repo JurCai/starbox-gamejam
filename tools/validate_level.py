@@ -78,6 +78,7 @@ def validate(d):
     def when(condition, name):
         require(isinstance(condition, dict), name + ' condition invalid')
         refs(condition.get('anchors', []), nodes, name)
+        refs(condition.get('notAnchors', []), nodes, name)
         refs(condition.get('targets', []), targets, name)
 
     def point(p, name):
@@ -94,6 +95,8 @@ def validate(d):
         require(node.get('room') in rooms, node['id'] + ' room invalid')
         point(node.get('anchor'), node['id'])
         refs(node.get('deps'), nodes, node['id']); refs(node.get('requiredTargets'), targets, node['id'])
+        when(node.get('when', {}), node['id'])
+        require(not node.get('replaces') or (node['replaces'] in nodes and node['replaces'] != node['id'] and nodes[node['replaces']]['room'] == node['room']), node['id'] + ' replacement invalid')
         for target in node['requiredTargets']:
             require(target not in owners and targets[target].get('room') == node['room'], target + ' ownership invalid')
             owners[target] = node['id']
@@ -113,6 +116,8 @@ def validate(d):
         require(box(pattern['pieces'])[:2] == (0, 0), name + ' not normalized')
     for target in targets.values():
         options = target.get('accepts')
+        when(target.get('when', {}), target['id'])
+        require(not target.get('when', {}).get('targets'), target['id'] + ' visibility must use anchors')
         require(isinstance(options, list) and options, target['id'] + ' accepts empty')
         shapes = []
         for option in options:
@@ -137,7 +142,8 @@ def validate(d):
     require(all(any(r['x'] <= (x1+x2)/2 <= r['x']+r['width'] and r['y'] <= (y1+y2)/2 <= r['y']+r['height'] for r in d['floors']) for x1,x2 in zip(xs,xs[1:]) for y1,y2 in zip(ys,ys[1:]) if x2>x1 and y2>y1), 'spawn outside floors')
     blocked = d.get('walls', []) + [door['rect'] for door in doors.values() if door['requires']]
     for target in targets.values():
-        blocked += [dict(x=target['rect']['x']+p['x'], y=target['rect']['y']+p['y'], width=p['width'], height=p['height']) for p in patterns[target['accepts'][0]['pattern']]['pieces']]
+        if not target.get('when', {}).get('anchors'):
+            blocked += [dict(x=target['rect']['x']+p['x'], y=target['rect']['y']+p['y'], width=p['width'], height=p['height']) for p in patterns[target['accepts'][0]['pattern']]['pieces']]
     require(not any(overlap(footprint, wall) for wall in blocked), 'spawn blocked')
     for beat in d.get('beats', []):
         when(beat.get('when', {}), 'beat'); refs(beat.get('anchors', []), nodes, 'beat'); refs(beat.get('anyAnchors', []), nodes, 'beat')
@@ -145,6 +151,10 @@ def validate(d):
     if d.get('tutorial'):
         t=d['tutorial']; require(t.get('room') in rooms and t.get('node') in nodes, 'tutorial invalid'); refs(t.get('targets'), targets, 'tutorial')
     visiting, visited = set(), set()
+    for room in rooms.values():
+        for phase in room.get('phases', []):
+            when(phase.get('when', {}), room['id'])
+            require(isinstance(phase.get('story'), list) and all(isinstance(t, str) for t in phase['story']), room['id'] + ' phase story invalid')
     def visit(n):
         require(n not in visiting, 'dependency cycle at ' + n)
         if n in visited: return
@@ -162,7 +172,7 @@ def validate(d):
 
     def enabled(source, done, placed):
         cond = source.get('when', {})
-        return gates[source['room']] <= done and set(cond.get('anchors', [])) <= done and set(cond.get('targets', [])) <= placed
+        return gates[source['room']] <= done and set(cond.get('anchors', [])) <= done and not (set(cond.get('notAnchors', [])) & done) and set(cond.get('targets', [])) <= placed
 
     def producible(target, done, placed):
         for room in rooms:
@@ -194,16 +204,19 @@ def validate(d):
         while changed:
             changed=False
             for tid,target in targets.items():
-                if tid not in placed and gates[target['room']] <= done and producible(target,done,placed):
+                if tid not in placed and enabled(target, done, placed) and producible(target,done,placed):
                     placed.add(tid); changed=True
         for n in available:
-            require(gates[nodes[n]['room']] <= done and set(nodes[n]['requiredTargets']) <= placed, 'unsolvable legal prefix: ' + ''.join(prefix+(n,)))
+            require(enabled(nodes[n], done, placed) and set(nodes[n]['requiredTargets']) <= placed, 'unsolvable legal prefix: ' + ''.join(prefix+(n,)))
             enumerate_prefix(prefix+(n,),done|{n})
     enumerate_prefix((),set())
     if d['id']=='expansion':
         expected={'ABCDEFGH','ABCDEGFH','ABDCEFGH','ABDCEGFH','ADBCEFGH','ADBCEGFH'}
         require({''.join(o) for o in orders}==expected and d['completionNode']=='H' and len(targets)==10, 'expansion must have exactly six orders, H terminal and ten targets')
         require(all(nodes[n]['requiredTargets'] for n in ('C','E','F','G','H')), 'expansion empty puzzle')
+    if d['id']=='return':
+        expected={order+'I' for order in ('ABCDEFGH','ABCDEGFH','ABDCEFGH','ABDCEGFH','ADBCEFGH','ADBCEGFH')}
+        require({''.join(o) for o in orders}==expected and d['completionNode']=='I' and len(targets)==11 and len(rooms)==8 and nodes['I']['room']=='A', 'return must end in I at A with six orders and eleven targets')
     return dict(orders=orders,node_count=len(nodes),door_count=len(doors),prefix_count=len(prefixes))
 
 
@@ -211,7 +224,7 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('paths',nargs='*',type=Path)
     args=parser.parse_args(); failed=False
-    for path in args.paths or [Path('levels/main.json'),Path('levels/expansion.json')]:
+    for path in args.paths or [Path('levels/main.json'),Path('levels/expansion.json'),Path('levels/return.json')]:
         try:
             result=validate(json.loads(path.read_text(encoding='utf-8-sig')))
             print(f"[PASS] {path}: {result['node_count']} nodes, {len(result['orders'])} orders, {result.get('prefix_count','legacy')} prefixes")

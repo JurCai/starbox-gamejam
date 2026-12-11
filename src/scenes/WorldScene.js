@@ -143,7 +143,7 @@ export class WorldScene extends LabScene {
 
   currentNode() {
     const room = this.geometry.roomAt(this.player);
-    return this.nodes.find(node => node.roomId === room?.id) ?? null;
+    return this.state.presentNodes.find(node => node.roomId === room?.id) ?? null;
   }
 
   unmetTargets(nodeId) { return this.state.unmet(nodeId); }
