@@ -1,6 +1,6 @@
 # 错位 · 星匣 GameJam
 
-这是星匣 GameJam 的 2D 俯视角探索解谜项目。默认入口 `index.html` 启动五房间连续世界，围绕取景器实体化与拓扑门展开。Phase 0 的取景器、缩放和拓扑场景仍可从页面顶部进入回归试玩。项目使用程序化几何，没有外部美术或音频素材。
+这是星匣 GameJam 的 2D 俯视角探索解谜项目。默认入口 `index.html` 启动两层八房连续世界，支持跨房携带、旋转与双片段重组。旧五房通过 `?level=main` 保留；Phase 0 场景仍可从页面顶部进入。项目使用程序化几何，没有外部美术或音频素材。
 
 ## 运行
 
@@ -20,13 +20,13 @@ Phaser 引擎单独冒烟页保留在 `tools/engine_smoke.html`。自动化逻�
 
 注意：不要直接双击 HTML 文件，浏览器会拦截 `file://` 下的 ES modules。GitHub Pages 和本地 HTTP 服务器均可正常加载。
 
-## 扩展开发候选（expansion-v2）
+## 八房主项目
 
-新策划案与执行单对应的八房内容已在 expansion-v2 实现：8 房 / 10 次有效放置 / 6 条合法顺序。默认入口与 master 仍为五房稳定版；尚未合并或标记 content-v2。
+八房内容：8 房 / 10 次有效放置 / 6 条合法顺序，H 为终局。项目所有者已确认将当前八房版作为主项目发布；以 master 的 Pages 部署成功和公网内容核验为准。I 房暂缓，等待修订 TASK_I01，不包含在本次发布中。
 
-切到本分支并启动服务器后，打开 [八房扩展候选](http://localhost:8000/index.html?level=expansion)。?level=main 回归旧五房，其他查询值回退 main。公网 Pages 只随 master 发布，不能把公网 ?level=expansion 当作已部署证据。
+启动服务器后，打开 [八房主入口](http://localhost:8000/index.html)。`?level=expansion` 同样进入八房，`?level=main` 回归旧五房，空查询或未知值均安全回退八房白名单入口。公网 Pages 随 master 发布。
 
-扩展版支持跨房携带、条件显影、Q 每次顺时针旋转 90°、最多两片成组取景。F 房首次出现旋转提示，G 房首次出现双片提示，H 组合应用。失败保留照片，R 仅清当前房间谜题，锚点锁存。
+支持跨房携带、条件显影、Q 每次顺时针旋转 90°、最多两片成组取景。F 房出现旋转提示，G 房通过图案探索双片，H 组合应用。失败保留照片，R 仅清当前房间谜题，锚点锁存。
 
 扩展存档使用 starbox-save:v2:expansion，核对关卡/结构/内容版本；与旧 starbox-world-save 隔离。手持照片不保存。不兼容或非法存档在首次覆盖前备份至原键的 :preserved:<时间戳> 键；存储不可写时游戏仍可运行。新历史为 starbox-playtest-history:v2。
 
