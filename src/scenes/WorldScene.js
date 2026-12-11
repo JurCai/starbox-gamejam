@@ -52,7 +52,7 @@ export class WorldScene extends LabScene {
     if (!this.saveLoaded) this.player.setPosition(level.spawn.x, level.spawn.y);
     this.syncWalls();
     this.player.setFillStyle?.(palette.player);
-    this.corridorHud = this.label(42, 620, '共享走廊   ' + level.rooms.map(room => room.id).join(' · '), cssColor(palette.muted)).setScrollFactor(0);
+    this.corridorHud = this.label(42, (this.scale?.height ?? 630) - 30, '共享走廊   ' + level.rooms.map(room => room.id).join(' · '), cssColor(palette.muted)).setScrollFactor(0);
     this.setScreenshotMode(this.screenshotMode);
     this.setInstructions(`从 ${level.spawn.room} 开始。走近锚点按 E 激活；F 取景，拖拽框住青绿色片段，松手后把半透明照片放到对应裂隙。`);
     this.setStatus(['incompatible', 'invalid'].includes(this.saveIssue) ? '存档版本不兼容，旧数据已保留。本局从新内容开始。' : this.saveLoaded ? '已恢复上次的世界检查点。' : `世界尚未闭合。先找到 ${level.spawn.room} 房的锚点。`);
@@ -82,6 +82,8 @@ export class WorldScene extends LabScene {
       hideReplay(this);
       const tutorial = globalThis.document?.getElementById('tutorial');
       if (tutorial) tutorial.hidden = true;
+      const story = globalThis.document?.getElementById('room-story');
+      if (story) { story.textContent = ''; story.hidden = true; }
       const replay = globalThis.document?.querySelector('[data-action="replay"]');
       if (replay) replay.hidden = true;
     });

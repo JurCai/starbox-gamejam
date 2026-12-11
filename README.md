@@ -32,7 +32,9 @@ Phaser 引擎单独冒烟页保留在 `tools/engine_smoke.html`。自动化逻�
 
 新增命令：python tools/validate_level.py 与 python tools/validation_checks.py。
 
-[逻辑验收页](http://localhost:8000/tools/logic_checks.html) 共 124 项（含旧 49 项、照片规则、六条 BFS+真实移动路径、版本与结构检查）。Python 另有 20 项坏数据/报告检查。真实引擎页对单片段、旋转、双片段各跑 20 轮；三类均回到 17 条纹理基线。冷缓存、指定核显设备和新玩家验收待测。详细证据与边界见 [EXPANSION_REPORT](docs/EXPANSION_REPORT.md)，阶段判定见 [EXPANSION_ACCEPTANCE](docs/EXPANSION_ACCEPTANCE.md)。
+[逻辑验收页](http://localhost:8000/tools/logic_checks.html) 共 157 项，新增 G 房留边取景与八房叙事专项，含旧五房回归、照片规则、六条 BFS+真实移动路径、版本与结构检查。Python 另有 20 项坏数据/报告检查。真实引擎页对单片段、旋转、双片段各跑 20 轮，本次三类均回到 9 条纹理基线（峰值10；当前无外部美术纹理）。冷缓存、指定核显设备和新玩家验收待测。最新修复与边界见 [DIRECTION_C_ACCEPTANCE](docs/DIRECTION_C_ACCEPTANCE.md)，历史工程报告见 [EXPANSION_REPORT](docs/EXPANSION_REPORT.md)，阶段判定见 [EXPANSION_ACCEPTANCE](docs/EXPANSION_ACCEPTANCE.md)。
+
+房间叙事显示在画布下方独立区域，与操作反馈同时保留；修复、激活后直接更新。G 房诱饵与正确双片间保留24px间隙，正确框选外留12px仍可拍摄，错误组合仍会拒绝放置。
 
 ## 正式世界操作
 

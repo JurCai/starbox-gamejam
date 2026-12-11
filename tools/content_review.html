@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>方向 C 内容验收</title>
+<style>body{background:#10151b;color:#e1e8ee;font:16px/1.7 system-ui;padding:24px}pre{white-space:pre-wrap}</style>
+<h1>方向 C 内容验收</h1>
+<p>检查框取留边、诱饵、八房叙事及 E/H 流程；绘制接口为桩，不代替真实键鼠通关。</p>
+<pre id="result">正在检查…</pre>
+<script src="../vendor/phaser.min.js"></script>
+<script type="module">
+import { runContentChecks } from './content_checks.js';
+try {
+  const level = await fetch('../levels/expansion.json').then(r => r.json());
+  const solutions = await fetch('./fixtures/expansion_solutions.json').then(r => r.json());
+  const checks = runContentChecks(level, solutions);
+  document.getElementById('result').textContent = `${checks.length} 项通过\n\n` + checks.map(name => '[PASS] ' + name).join('\n');
+} catch (error) { document.getElementById('result').textContent = '[FAIL] ' + error.stack; }
+</script>
+</html>

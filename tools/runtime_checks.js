@@ -46,10 +46,14 @@ window.startRuntimeChecks = async game => {
       const afterRounds = [];
       const capture = () => {
         scene.player.setPosition(solution.fromPoint.x, solution.fromPoint.y);
+        scene.observeRoom();
         scene.mode = 'framing';
-        scene.pointerDown(solution.frame);
-        scene.pointerUp({ x: solution.frame.x + solution.frame.width, y: solution.frame.y + solution.frame.height });
+        const margin = name === 'pair' ? 12 : 0;
+        scene.pointerDown({ x: solution.frame.x - margin, y: solution.frame.y - margin });
+        scene.pointerUp({ x: solution.frame.x + solution.frame.width + margin, y: solution.frame.y + solution.frame.height + margin });
         check('real RenderTexture ' + name, scene.photo?.texture.type === 'RenderTexture');
+        const story = frame.contentDocument.getElementById('room-story');
+        check('story survives capture feedback ' + name, story && !story.hidden && story.textContent === scene.roomStory);
         for (let i = 0; i < solution.quarterTurns; i++) check('rotate', scene.rotatePhoto());
         peak = Math.max(peak, textureCount());
       };
@@ -64,6 +68,9 @@ window.startRuntimeChecks = async game => {
         scene.player.setPosition(solution.placeFrom.x, solution.placeFrom.y);
         check('placement ' + name, scene.placePhoto(solution.point));
         await nextFrame(game);
+        const room = scene.level.rooms.find(r => r.id === solution.originRoom);
+        check('repaired story visible with placement feedback', scene.roomStory === room.storyRepaired &&
+          frame.contentDocument.getElementById('room-story').textContent === room.storyRepaired);
         check('placement disposal', textureCount() === baseline);
         scene.resetCurrentRoom(); capture(); scene.resetCurrentRoom();
         await nextFrame(game);
@@ -83,6 +90,12 @@ window.startRuntimeChecks = async game => {
       check('shutdown/new scene disposal', !scene.photo && !scene.freezeMovement && textureCount() === baseline);
       categories.push({ name, rounds: 20, afterRounds, afterRestart: textureCount() });
     }
+    scene.scene.start('Photo');
+    await nextFrame(game);
+    check('story hidden outside World', frame.contentDocument.getElementById('room-story').hidden);
+    game.scene.getScene('Photo').scene.start('World');
+    scene = await waitWorld(game);
+    check('story restored on World reentry', !frame.contentDocument.getElementById('room-story').hidden);
     const intervals = [];
     let previous;
     for (let index = 0; index < 600; index++) {

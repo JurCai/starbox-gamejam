@@ -18,9 +18,17 @@ export const WorldHud = {
       const active = nodes.length && nodes.every(node => node.active);
       const repaired = targets.length && targets.every(target => this.placedTargets.has(target.id));
       const text = (active ? room.storyActive : repaired ? room.storyRepaired : null) ?? room.story.join(' ');
-      const previous = this.roomStories?.get(room.id);
       this.roomStories?.set(room.id, text);
-      if (previous && previous !== text && this.geometry.roomAt(this.player)?.id === room.id) this.setStatus(text);
+    }
+    WorldHud.showRoomStory.call(this);
+  },
+  showRoomStory() {
+    const room = this.geometry.roomAt(this.player);
+    this.roomStory = room ? this.roomStories?.get(room.id) ?? room.story.join(' ') : '';
+    const element = globalThis.document?.getElementById('room-story');
+    if (element) {
+      element.textContent = this.roomStory;
+      element.hidden = !this.roomStory;
     }
   },
   setScreenshotMode(enabled) {

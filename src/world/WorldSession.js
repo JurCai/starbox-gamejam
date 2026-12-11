@@ -1,5 +1,6 @@
 import { showHint } from '../ui/Tutorial.js';
 import { sound } from '../core/sound.js';
+import { WorldHud } from '../ui/WorldHud.js';
 import { recordEvent, runSnapshot, runFields } from './PlaytestRecorder.js';
 
 export const WorldSession = {
@@ -111,10 +112,10 @@ export const WorldSession = {
     const room = this.geometry.roomAt(this.player);
     if ((room?.id ?? null) === this.lastRoomId) return;
     this.lastRoomId = room?.id ?? null;
+    WorldHud.showRoomStory.call(this);
     this.log('room-entered', { room: this.lastRoomId });
     if (room) {
       this.lastVisitedRoomId = room.id;
-      this.setStatus(this.roomStories?.get(room.id) ?? room.story.join(' '));
       this.triggerBeats('enter', room.id);
       showHint(this, 'enter', room.id);
     }

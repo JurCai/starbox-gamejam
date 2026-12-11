@@ -9,6 +9,7 @@
 <script src="../vendor/phaser.min.js"></script>
 <script type="module">
   import { runPhotoChecks } from './photo_checks.js';
+  import { runContentChecks } from './content_checks.js';
   import { runExpansionChecks } from './expansion_checks.js';
   import { runValidationChecks } from './level_checks.js';
   import { runLogicChecks, runWorldLogicChecks } from './logic_checks.js';
@@ -23,7 +24,7 @@
       if (!response.ok) throw new Error(`发布资源不可访问：${path} (${response.status})`);
       return path;
     }));
-    const checks = ['本地发布入口的相对资源均可访问', ...runLogicChecks(level), ...runWorldLogicChecks(mainLevel), ...runPhotoChecks(), ...runExpansionChecks(expansion, solutions), ...runValidationChecks(mainLevel, expansion)];
+    const checks = ['本地发布入口的相对资源均可访问', ...runLogicChecks(level), ...runWorldLogicChecks(mainLevel), ...runPhotoChecks(), ...runExpansionChecks(expansion, solutions), ...runValidationChecks(mainLevel, expansion), ...runContentChecks(expansion, solutions)];
     document.getElementById('result').textContent = `${checks.length} 项通过\n\n` + checks.map(name => `[PASS] ${name}`).join('\n');
   } catch (error) {
     document.getElementById('result').textContent = `[FAIL] ${error.stack}`;
