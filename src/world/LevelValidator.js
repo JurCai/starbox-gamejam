@@ -59,7 +59,7 @@ export function validateLevel(level) {
   }
   for (const target of targets.values()) {
     when(target.when, target.id);
-    assert(!(target.when?.targets?.length), target.id + ' target visibility must use anchors');
+    assert((target.when?.targets ?? []).every(id => targets.get(id).room === target.room), target.id + ' cross-room reset dependency');
     assert(Array.isArray(target.accepts) && target.accepts.length, target.id + ' accepts empty');
     let shape;
     for (const option of target.accepts) {

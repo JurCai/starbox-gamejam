@@ -117,7 +117,7 @@ def validate(d):
     for target in targets.values():
         options = target.get('accepts')
         when(target.get('when', {}), target['id'])
-        require(not target.get('when', {}).get('targets'), target['id'] + ' visibility must use anchors')
+        require(all(targets[t]['room'] == target['room'] for t in target.get('when', {}).get('targets', [])), target['id'] + ' cross-room reset dependency')
         require(isinstance(options, list) and options, target['id'] + ' accepts empty')
         shapes = []
         for option in options:
@@ -142,7 +142,7 @@ def validate(d):
     require(all(any(r['x'] <= (x1+x2)/2 <= r['x']+r['width'] and r['y'] <= (y1+y2)/2 <= r['y']+r['height'] for r in d['floors']) for x1,x2 in zip(xs,xs[1:]) for y1,y2 in zip(ys,ys[1:]) if x2>x1 and y2>y1), 'spawn outside floors')
     blocked = d.get('walls', []) + [door['rect'] for door in doors.values() if door['requires']]
     for target in targets.values():
-        if not target.get('when', {}).get('anchors'):
+        if not target.get('when', {}).get('anchors') and not target.get('when', {}).get('targets'):
             blocked += [dict(x=target['rect']['x']+p['x'], y=target['rect']['y']+p['y'], width=p['width'], height=p['height']) for p in patterns[target['accepts'][0]['pattern']]['pieces']]
     require(not any(overlap(footprint, wall) for wall in blocked), 'spawn blocked')
     for beat in d.get('beats', []):
@@ -216,7 +216,7 @@ def validate(d):
         require(all(nodes[n]['requiredTargets'] for n in ('C','E','F','G','H')), 'expansion empty puzzle')
     if d['id']=='return':
         expected={order+'I' for order in ('ABCDEFGH','ABCDEGFH','ABDCEFGH','ABDCEGFH','ADBCEFGH','ADBCEGFH')}
-        require({''.join(o) for o in orders}==expected and d['completionNode']=='I' and len(targets)==11 and len(rooms)==8 and nodes['I']['room']=='A', 'return must end in I at A with six orders and eleven targets')
+        require({''.join(o) for o in orders}==expected and d['completionNode']=='I' and len(targets)==13 and len(rooms)==8 and nodes['I']['room']=='A', 'return must end in I at A with six orders and thirteen targets')
     return dict(orders=orders,node_count=len(nodes),door_count=len(doors),prefix_count=len(prefixes))
 
 

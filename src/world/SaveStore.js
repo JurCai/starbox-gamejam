@@ -32,6 +32,7 @@ export class SaveStore {
     for (const id of value.placed) {
       const when = this.level.targets.find(target => target.id === id).when ?? {};
       if (!(when.anchors ?? []).every(anchor => active.has(anchor)) ||
+        !(when.targets ?? []).every(target => value.placed.includes(target)) ||
         (when.notAnchors ?? []).some(anchor => active.has(anchor))) return fail('invalid');
     }
     return { value };

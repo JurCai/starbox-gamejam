@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "id": "return",
-  "contentVersion": 1,
+  "contentVersion": 2,
   "world": {
     "width": 1400,
     "height": 1440
@@ -37,7 +37,7 @@
         }
       ],
       "storyRepaired": "裂隙闭合。这段因果重新接续了。",
-      "storyActive": "片段回到了它该在的位置。留下的轮廓仍可以被重新取景。",
+      "storyActive": "片段已经归位，原来的轮廓仍然可以取景。",
       "phases": [
         {
           "when": {
@@ -48,10 +48,27 @@
           "label": "A / I",
           "labelOffsetY": -28,
           "story": [
-            "熟悉的起点显出了另一组初始轮廓。两片之间的关系，需要转过一个方向。"
+            "I 刻印的空位正在入口旁等待。把 H 中显影的种子带到这里。"
           ],
-          "storyRepaired": "初始轮廓回到了刻印中。起点的锚点正在等待最后一次回应。",
-          "storyActive": "起点才是终点。这里一直是 A，也是最后的 I。"
+          "storyRepaired": "错位的因果被纠正。世界重新认识了自己。",
+          "storyActive": "最初的片段与新的线索共同完成了这幅画面。"
+        },
+        {
+          "when": {
+            "anchors": [
+              "H"
+            ],
+            "targets": [
+              "I.seed"
+            ]
+          },
+          "label": "A / I",
+          "labelOffsetY": -28,
+          "story": [
+            "最初的片段仍在。让它与新的轮廓一起进入相框，再对照方向。"
+          ],
+          "storyRepaired": "错位的因果被纠正。世界重新认识了自己。",
+          "storyActive": "最初的片段与新的线索共同完成了这幅画面。"
         }
       ]
     },
@@ -64,7 +81,7 @@
         "height": 300
       },
       "story": [
-        "这里缺失的不在这里。去远处找；刻印会告诉你方向。"
+        "这里缺的是 B 的片段。用过一次，并不代表它已经消失。"
       ],
       "entry": {
         "x": 410,
@@ -90,7 +107,7 @@
         "height": 300
       },
       "story": [
-        "终点在这里。到达是另一件事。"
+        "两条来路在这里交换了左右。位置服从刻印，不服从地图。"
       ],
       "entry": {
         "x": 660,
@@ -116,7 +133,7 @@
         "height": 300
       },
       "story": [
-        "这个位置不在路的开头，但事件在这里开始。地图上的位置，不是顺序。"
+        "横向的片段，对着一道纵向裂隙。刻印仍指向同一段来路。"
       ],
       "entry": {
         "x": 910,
@@ -168,7 +185,7 @@
         "height": 420
       },
       "story": [
-        "片段和它要填补的空隙，看起来不像同类。"
+        "两道竖槽有相似的轮廓。刻印与箭头却没有指向同一个答案。"
       ],
       "entry": {
         "x": 340,
@@ -209,7 +226,7 @@
         }
       ],
       "storyRepaired": "裂隙已经闭合。",
-      "storyActive": "组合完成，但世界还没有闭合。起点 A 的刻印正在回应。"
+      "storyActive": "组合完成，但回应停在半路。带走新显影的 I 刻印，回到上层最左侧的 A。"
     },
     {
       "id": "G",
@@ -220,7 +237,7 @@
         "height": 420
       },
       "story": [
-        "三块碎片里有一对彼此认识。认识不靠距离，靠的是它们在相框里的关系。"
+        "三块碎片里，只有一对能补全上方的轮廓。"
       ],
       "entry": {
         "x": 1080,
@@ -234,7 +251,7 @@
           "height": 40
         }
       ],
-      "storyRepaired": "正确的两块找到了彼此。空间上的远近，不决定关系。",
+      "storyRepaired": "被保留下来的不是相邻，而是关系。",
       "storyActive": "一对被正确识别的片段，重组了这里的结构。"
     }
   ],
@@ -260,7 +277,7 @@
       ],
       "anchor": {
         "x": 410,
-        "y": 320
+        "y": 260
       },
       "requiredTargets": [
         "C.bridge"
@@ -292,7 +309,7 @@
       ],
       "anchor": {
         "x": 990,
-        "y": 210
+        "y": 320
       },
       "requiredTargets": [
         "B.bridge"
@@ -306,8 +323,8 @@
         "A"
       ],
       "anchor": {
-        "x": 1230,
-        "y": 210
+        "x": 1240,
+        "y": 320
       },
       "requiredTargets": [
         "D.bridge-1",
@@ -322,12 +339,13 @@
         "E"
       ],
       "requiredTargets": [
-        "F.turn"
+        "F.turn-cw",
+        "F.turn-ccw"
       ],
       "mark": "F",
       "anchor": {
         "x": 440,
-        "y": 1150
+        "y": 1340
       }
     },
     {
@@ -378,6 +396,7 @@
         "y": 210
       },
       "requiredTargets": [
+        "I.seed",
         "I.restore"
       ],
       "mark": "I"
@@ -391,8 +410,8 @@
       "rect": {
         "x": 60,
         "y": 380,
-        "width": 200,
-        "height": 60
+        "width": 120,
+        "height": 40
       },
       "mark": "A"
     },
@@ -403,27 +422,11 @@
       "rect": {
         "x": 810,
         "y": 380,
-        "width": 200,
-        "height": 60
-      },
-      "mark": "B"
-    },
-    {
-      "id": "B.echo",
-      "room": "B",
-      "kind": "echo-b",
-      "rect": {
-        "x": 810,
-        "y": 240,
-        "width": 200,
+        "width": 160,
         "height": 40
       },
       "mark": "B",
-      "when": {
-        "anchors": [
-          "B"
-        ]
-      }
+      "directional": true
     },
     {
       "id": "D.source-1",
@@ -432,7 +435,7 @@
       "rect": {
         "x": 1060,
         "y": 410,
-        "width": 200,
+        "width": 160,
         "height": 40
       },
       "mark": "D"
@@ -443,8 +446,8 @@
       "kind": "d-second",
       "rect": {
         "x": 1060,
-        "y": 300,
-        "width": 200,
+        "y": 290,
+        "width": 160,
         "height": 40
       },
       "mark": "D",
@@ -452,16 +455,17 @@
         "targets": [
           "D.bridge-1"
         ]
-      }
+      },
+      "directional": true
     },
     {
       "id": "C.echo",
       "room": "C",
       "kind": "echo-c",
       "rect": {
-        "x": 310,
-        "y": 200,
-        "width": 200,
+        "x": 350,
+        "y": 190,
+        "width": 60,
         "height": 40
       },
       "mark": "C",
@@ -476,9 +480,9 @@
       "room": "D",
       "kind": "echo-d",
       "rect": {
-        "x": 1060,
-        "y": 170,
-        "width": 200,
+        "x": 1160,
+        "y": 180,
+        "width": 60,
         "height": 40
       },
       "mark": "D",
@@ -487,19 +491,6 @@
           "D"
         ]
       }
-    },
-    {
-      "id": "F.bar",
-      "room": "F",
-      "kind": "turn-bar",
-      "rect": {
-        "x": 200,
-        "y": 980,
-        "width": 200,
-        "height": 40
-      },
-      "mark": "F",
-      "directional": true
     },
     {
       "id": "G.alpha",
@@ -577,59 +568,64 @@
       }
     },
     {
+      "id": "F.bar-cw",
+      "room": "F",
+      "kind": "turn-bar-cw",
+      "rect": {
+        "x": 200,
+        "y": 980,
+        "width": 160,
+        "height": 40
+      },
+      "mark": "F",
+      "directional": true
+    },
+    {
+      "id": "F.bar-ccw",
+      "room": "F",
+      "kind": "turn-bar-ccw",
+      "rect": {
+        "x": 200,
+        "y": 1060,
+        "width": 160,
+        "height": 40
+      },
+      "mark": "D",
+      "directional": true
+    },
+    {
+      "id": "H.seed",
+      "room": "H",
+      "kind": "origin-seed",
+      "rect": {
+        "x": 810,
+        "y": 1280,
+        "width": 40,
+        "height": 40
+      },
+      "mark": "I",
+      "concealed": true,
+      "when": {
+        "anchors": [
+          "H"
+        ]
+      }
+    },
+    {
       "id": "I.first",
       "room": "A",
       "kind": "initial-echo",
       "rect": {
-        "x": 84,
-        "y": 180,
-        "width": 40,
-        "height": 24
-      },
-      "mark": "A",
-      "directional": true,
-      "concealed": true,
-      "when": {
-        "anchors": [
-          "H"
-        ]
-      }
-    },
-    {
-      "id": "I.second",
-      "room": "A",
-      "kind": "initial-echo",
-      "rect": {
         "x": 180,
-        "y": 228,
+        "y": 300,
         "width": 40,
-        "height": 24
+        "height": 40
       },
-      "mark": "A",
-      "directional": true,
+      "mark": "I",
       "concealed": true,
       "when": {
-        "anchors": [
-          "H"
-        ]
-      }
-    },
-    {
-      "id": "I.decoy",
-      "room": "A",
-      "kind": "initial-echo",
-      "rect": {
-        "x": 84,
-        "y": 276,
-        "width": 40,
-        "height": 24
-      },
-      "mark": "A",
-      "directional": true,
-      "concealed": true,
-      "when": {
-        "anchors": [
-          "H"
+        "targets": [
+          "I.seed"
         ]
       }
     }
@@ -640,34 +636,35 @@
       "room": "A",
       "rect": {
         "x": 60,
-        "y": 310,
-        "width": 200,
-        "height": 60
+        "y": 260,
+        "width": 120,
+        "height": 40
       },
-      "mark": "A",
       "accepts": [
         {
           "pattern": "A.bridge.pattern",
           "quarterTurns": 0
         }
-      ]
+      ],
+      "mark": "A"
     },
     {
       "id": "B.bridge",
       "room": "B",
       "rect": {
-        "x": 810,
-        "y": 310,
-        "width": 200,
-        "height": 60
+        "x": 970,
+        "y": 240,
+        "width": 40,
+        "height": 160
       },
-      "mark": "B",
       "accepts": [
         {
           "pattern": "B.bridge.pattern",
-          "quarterTurns": 0
+          "quarterTurns": 1
         }
-      ]
+      ],
+      "mark": "B",
+      "directional": true
     },
     {
       "id": "C.bridge",
@@ -675,16 +672,17 @@
       "rect": {
         "x": 310,
         "y": 310,
-        "width": 200,
+        "width": 160,
         "height": 40
       },
-      "mark": "B",
       "accepts": [
         {
           "pattern": "C.bridge.pattern",
           "quarterTurns": 0
         }
-      ]
+      ],
+      "mark": "B",
+      "directional": true
     },
     {
       "id": "D.bridge-1",
@@ -692,84 +690,68 @@
       "rect": {
         "x": 1060,
         "y": 350,
-        "width": 200,
+        "width": 160,
         "height": 40
       },
-      "mark": "D",
       "accepts": [
         {
           "pattern": "D.bridge-1.pattern",
           "quarterTurns": 0
         }
-      ]
+      ],
+      "mark": "D"
     },
     {
       "id": "D.bridge-2",
       "room": "D",
       "rect": {
-        "x": 1060,
-        "y": 250,
-        "width": 200,
-        "height": 40
+        "x": 1220,
+        "y": 240,
+        "width": 40,
+        "height": 160
       },
-      "mark": "D",
       "accepts": [
         {
           "pattern": "D.bridge-2.pattern",
-          "quarterTurns": 0
+          "quarterTurns": 1
         }
-      ]
+      ],
+      "mark": "D",
+      "directional": true
     },
     {
       "id": "E.target-C",
       "room": "E",
       "rect": {
-        "x": 560,
-        "y": 310,
-        "width": 200,
+        "x": 680,
+        "y": 300,
+        "width": 60,
         "height": 40
       },
-      "mark": "C",
       "accepts": [
         {
           "pattern": "E.target-C.pattern",
           "quarterTurns": 0
         }
-      ]
+      ],
+      "mark": "C"
     },
     {
       "id": "E.target-D",
       "room": "E",
       "rect": {
-        "x": 560,
-        "y": 230,
-        "width": 200,
+        "x": 580,
+        "y": 300,
+        "width": 60,
         "height": 40
       },
-      "mark": "D",
       "accepts": [
         {
           "pattern": "E.target-D.pattern",
           "quarterTurns": 0
         }
-      ]
-    },
-    {
-      "id": "F.turn",
-      "room": "F",
-      "rect": {
-        "x": 410,
-        "y": 1040,
-        "width": 40,
-        "height": 200
-      },
-      "accepts": [
-        {
-          "pattern": "F.turn.pattern",
-          "quarterTurns": 1
-        }
       ],
-      "directional": true
+      "mark": "D"
     },
     {
       "id": "G.pair",
@@ -806,27 +788,88 @@
       "directional": true
     },
     {
-      "id": "I.restore",
+      "id": "F.turn-cw",
+      "room": "F",
+      "rect": {
+        "x": 392,
+        "y": 1160,
+        "width": 40,
+        "height": 160
+      },
+      "accepts": [
+        {
+          "pattern": "F.turn-cw.pattern",
+          "quarterTurns": 1
+        }
+      ],
+      "mark": "F",
+      "directional": true
+    },
+    {
+      "id": "F.turn-ccw",
+      "room": "F",
+      "rect": {
+        "x": 456,
+        "y": 1160,
+        "width": 40,
+        "height": 160
+      },
+      "accepts": [
+        {
+          "pattern": "F.turn-ccw.pattern",
+          "quarterTurns": 3
+        }
+      ],
+      "mark": "D",
+      "directional": true
+    },
+    {
+      "id": "I.seed",
       "room": "A",
       "rect": {
-        "x": 124,
-        "y": 166,
-        "width": 72,
-        "height": 136
+        "x": 200,
+        "y": 410,
+        "width": 40,
+        "height": 40
       },
+      "accepts": [
+        {
+          "pattern": "I.seed.pattern",
+          "quarterTurns": 0
+        }
+      ],
       "mark": "I",
-      "directional": true,
       "when": {
         "anchors": [
           "H"
         ]
+      }
+    },
+    {
+      "id": "I.restore",
+      "room": "A",
+      "rect": {
+        "x": 60,
+        "y": 170,
+        "width": 120,
+        "height": 160
       },
       "accepts": [
         {
           "pattern": "I.restore.pattern",
           "quarterTurns": 1
         }
-      ]
+      ],
+      "mark": "I",
+      "directional": true,
+      "when": {
+        "anchors": [
+          "H"
+        ],
+        "targets": [
+          "I.seed"
+        ]
+      }
     }
   ],
   "patterns": {
@@ -834,11 +877,11 @@
       "pieces": [
         {
           "kind": "a-surface",
+          "mark": "A",
           "x": 0,
           "y": 0,
-          "width": 200,
-          "height": 60,
-          "mark": "A"
+          "width": 120,
+          "height": 40
         }
       ]
     },
@@ -846,23 +889,23 @@
       "pieces": [
         {
           "kind": "b-surface",
+          "mark": "B",
           "x": 0,
           "y": 0,
-          "width": 200,
-          "height": 60,
-          "mark": "B"
+          "width": 40,
+          "height": 160
         }
       ]
     },
     "C.bridge.pattern": {
       "pieces": [
         {
-          "kind": "echo-b",
+          "kind": "b-surface",
+          "mark": "B",
           "x": 0,
           "y": 0,
-          "width": 200,
-          "height": 40,
-          "mark": "B"
+          "width": 160,
+          "height": 40
         }
       ]
     },
@@ -870,11 +913,11 @@
       "pieces": [
         {
           "kind": "d-first",
+          "mark": "D",
           "x": 0,
           "y": 0,
-          "width": 200,
-          "height": 40,
-          "mark": "D"
+          "width": 160,
+          "height": 40
         }
       ]
     },
@@ -882,11 +925,11 @@
       "pieces": [
         {
           "kind": "d-second",
+          "mark": "D",
           "x": 0,
           "y": 0,
-          "width": 200,
-          "height": 40,
-          "mark": "D"
+          "width": 40,
+          "height": 160
         }
       ]
     },
@@ -894,11 +937,11 @@
       "pieces": [
         {
           "kind": "echo-c",
+          "mark": "C",
           "x": 0,
           "y": 0,
-          "width": 200,
-          "height": 40,
-          "mark": "C"
+          "width": 60,
+          "height": 40
         }
       ]
     },
@@ -906,23 +949,11 @@
       "pieces": [
         {
           "kind": "echo-d",
+          "mark": "D",
           "x": 0,
           "y": 0,
-          "width": 200,
-          "height": 40,
-          "mark": "D"
-        }
-      ]
-    },
-    "F.turn.pattern": {
-      "pieces": [
-        {
-          "kind": "turn-bar",
-          "mark": "F",
-          "x": 0,
-          "y": 0,
-          "width": 40,
-          "height": 200
+          "width": 60,
+          "height": 40
         }
       ]
     },
@@ -966,22 +997,58 @@
         }
       ]
     },
+    "F.turn-cw.pattern": {
+      "pieces": [
+        {
+          "kind": "turn-bar-cw",
+          "mark": "F",
+          "x": 0,
+          "y": 0,
+          "width": 40,
+          "height": 160
+        }
+      ]
+    },
+    "F.turn-ccw.pattern": {
+      "pieces": [
+        {
+          "kind": "turn-bar-ccw",
+          "mark": "D",
+          "x": 0,
+          "y": 0,
+          "width": 40,
+          "height": 160
+        }
+      ]
+    },
+    "I.seed.pattern": {
+      "pieces": [
+        {
+          "kind": "origin-seed",
+          "mark": "I",
+          "x": 0,
+          "y": 0,
+          "width": 40,
+          "height": 40
+        }
+      ]
+    },
     "I.restore.pattern": {
       "pieces": [
         {
-          "kind": "initial-echo",
+          "kind": "a-surface",
           "mark": "A",
-          "x": 48,
+          "x": 0,
           "y": 0,
-          "width": 24,
-          "height": 40
+          "width": 40,
+          "height": 120
         },
         {
           "kind": "initial-echo",
-          "mark": "A",
-          "x": 0,
-          "y": 96,
-          "width": 24,
+          "mark": "I",
+          "x": 80,
+          "y": 120,
+          "width": 40,
           "height": 40
         }
       ]
@@ -1105,16 +1172,58 @@
   ],
   "walls": [
     {
-      "x": 410,
-      "y": 940,
-      "width": 40,
-      "height": 100
+      "x": 180,
+      "y": 260,
+      "width": 80,
+      "height": 40
     },
     {
-      "x": 410,
-      "y": 1240,
+      "x": 970,
+      "y": 160,
       "width": 40,
-      "height": 120
+      "height": 80
+    },
+    {
+      "x": 970,
+      "y": 400,
+      "width": 40,
+      "height": 60
+    },
+    {
+      "x": 470,
+      "y": 310,
+      "width": 40,
+      "height": 40
+    },
+    {
+      "x": 1220,
+      "y": 160,
+      "width": 40,
+      "height": 80
+    },
+    {
+      "x": 1220,
+      "y": 400,
+      "width": 40,
+      "height": 60
+    },
+    {
+      "x": 560,
+      "y": 300,
+      "width": 20,
+      "height": 40
+    },
+    {
+      "x": 640,
+      "y": 300,
+      "width": 40,
+      "height": 40
+    },
+    {
+      "x": 740,
+      "y": 300,
+      "width": 20,
+      "height": 40
     }
   ],
   "corridors": [
@@ -1160,8 +1269,7 @@
       "id": "door-E",
       "to": "E",
       "requires": [
-        "C",
-        "D"
+        "A"
       ],
       "rect": {
         "x": 630,
@@ -1262,16 +1370,16 @@
     ],
     "hints": [
       {
-        "room": "F",
+        "room": "B",
         "event": "preview",
-        "text": "↻ 轮廓的箭头指向不同方向。持照片时按 Q 转向。",
-        "key": "rotate"
+        "key": "rotate",
+        "text": "↻ 轮廓的箭头指向不同方向。持照片时按 Q 转向。"
       },
       {
-        "room": "H",
+        "room": "G",
         "event": "enter",
-        "text": "▧ 尝试将两个片段合并为一。",
-        "key": "combine"
+        "key": "group",
+        "text": "相框最多能留下两片，也会保留它们之间的距离。"
       }
     ]
   },
@@ -1290,19 +1398,19 @@
       "anchors": [
         "H"
       ],
-      "text": "世界看起来完整了。但起点的刻印仍在回应：回到上层最左侧的 A 房。"
+      "text": "组合完成，但回应停在半路。带走新显影的 I 刻印，回到上层最左侧的 A。"
     },
     {
-      "id": "origin-revealed",
-      "event": "enter",
+      "id": "seed-revealed",
+      "event": "placement",
       "room": "A",
       "when": {
-        "anchors": [
-          "H"
+        "targets": [
+          "I.seed"
         ]
       },
-      "text": "A 的锚点显出 I 的刻印。拍下完整的两片初始轮廓，转向后对照新的裂隙。"
+      "text": "新轮廓只显出了答案的一半。最后一幅画面，还缺你最初见过的材料。"
     }
   ],
-  "completionText": "起点才是终点。最初的轮廓已经复原，世界重新学会了继续。"
+  "completionText": "世界没有回到唯一的顺序。它重新学会了如何错位，并继续。"
 }

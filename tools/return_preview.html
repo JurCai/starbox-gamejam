@@ -5,7 +5,10 @@
 <style>body{margin:12px;background:#10151b;color:#e1e8ee;font:15px system-ui}button{padding:10px;margin:4px}iframe{border:0;width:100%;height:1050px}</style>
 <h1>A / I 回溯阶段试玩</h1>
 <p>隔离测试局：预先准备 H 后状态，只用于查看转变和键鼠操作，不作为完整通关证据。离开本页恢复该来源原存档。不要同时打开同源游戏。</p>
-<button id="at-a" disabled>查看变化后的 A / I</button>
+<button id="at-a" disabled>查看交种子后的 A / I</button>
+<button id="seed" disabled>试玩交种子（照片已携带）</button>
+<button id="at-b" disabled>试玩 B 旋转教学</button>
+<button id="at-f" disabled>试玩 F 双方向</button>
 <button id="at-h" disabled>从 H 开始走回 A</button>
 <p id="result">正在启动…</p>
 <iframe title="回溯阶段游戏" id="preview"></iframe>
@@ -16,26 +19,46 @@ const frame = document.getElementById('preview');
 let game;
 const restore = () => { game?.loop.stop(); keys.forEach((key,i) => saved[i] === null ? localStorage.removeItem(key) : localStorage.setItem(key,saved[i])); };
 window.addEventListener('pagehide', restore);
-const prepare = atH => {
+const prepare = stage => {
   const scene = game.scene.getScene('World');
   scene.disposePhoto(); scene.completed = false; scene.completedAt = null;
-  scene.activatedOrder = Array.from('ABCDEFGH');
+  scene.activatedOrder = Array.from(stage === 'B' ? 'A' : stage === 'F' ? 'ABCDE' : 'ABCDEFGH');
   for (const node of scene.nodes) node.active = scene.activatedOrder.includes(node.id);
-  scene.placedTargets = new Set(scene.level.targets.filter(t => t.id !== 'I.restore').map(t => t.id));
-  const point = atH ? scene.nodeById.get('H').anchor : {x:160,y:260};
+  for (const object of scene.replayObjects ?? []) object.destroy();
+  scene.replayObjects = []; scene.replayVisible = false;
+  const targetIds = stage === 'B' ? ['B.bridge'] : stage === 'F' ? ['F.turn-cw','F.turn-ccw'] : ['I.restore'];
+  if (stage === 'H' || stage === 'seed') targetIds.push('I.seed');
+  const priorTargets = new Set(scene.activatedOrder.flatMap(id => scene.nodeById.get(id).requiredTargets));
+  scene.placedTargets = new Set(scene.level.targets.filter(t => !targetIds.includes(t.id) &&
+    ((stage !== 'B' && stage !== 'F') || priorTargets.has(t.id))).map(t => t.id));
+  scene.rotationLearned = false; scene.hintsShown.clear(); scene.beatsShown.clear();
+  const replayButton = frame.contentDocument.querySelector('[data-action="replay"]');
+  if (replayButton) replayButton.hidden = true;
+  const point = stage === 'H' ? scene.nodeById.get('H').anchor : stage === 'B' ? {x:910,y:420} : stage === 'F' ? {x:340,y:1140} : {x:160,y:420};
   scene.player.setPosition(point.x, point.y);
   scene.syncWalls(); scene.ensureSafePlayer(); scene.observeRoom();
-  scene.setStatus(atH ? '起点的刻印仍在回应：走回上层最左侧的 A 房。' : '临时回溯局已准备。F 框取初始轮廓，Q 旋转，点击新裂隙；原锚点按 E 完成。');
-  document.getElementById('result').textContent = '已准备 H 后状态：A 标签变为 A / I，原 A 锚点改为 I 刻印，终局裂隙与三片源显影。';
+  if (stage === 'seed') {
+    const source = scene.level.sources.find(s => s.id === 'H.seed').rect;
+    scene.player.setPosition(790,1280); scene.beginCapture(); scene.pointerDown(source);
+    scene.pointerUp({x:source.x+source.width,y:source.y+source.height});
+    scene.player.setPosition(point.x,point.y); scene.observeRoom();
+  }
+  scene.setInstructions('隔离测试局：WASD移动，F框取，Q旋转，点击裂隙，靠近锚点E激活。');
+  scene.setStatus(stage === 'H' ? '带走 H.seed，沿原通路回到 A，入口右侧 I 刻印接收种子。' : stage === 'seed' ? 'H.seed 已携带，点击入口右侧 I 空位完成交付。' : '测试阶段已准备。对比刻印、轮廓和箭头；F框取，Q转向。');
+  document.getElementById('result').textContent = '当前阶段：'+stage+'。这是预设测试状态，不作为完整通关证据。';
+  scene.draw(); scene.updateDebug();
 };
 window.startReturnPreview = async value => {
   game = value;
   while (!game.scene.isActive('World')) await new Promise(resolve => game.events.once('postrender', resolve));
-  prepare(false);
-  for (const id of ['at-a','at-h']) document.getElementById(id).disabled = false;
+  prepare('A');
+  for (const id of ['at-a','at-h','seed','at-b','at-f']) document.getElementById(id).disabled = false;
 };
-document.getElementById('at-a').onclick = () => prepare(false);
-document.getElementById('at-h').onclick = () => prepare(true);
+document.getElementById('at-a').onclick = () => prepare('A');
+document.getElementById('at-h').onclick = () => prepare('H');
+document.getElementById('seed').onclick = () => prepare('seed');
+document.getElementById('at-b').onclick = () => prepare('B');
+document.getElementById('at-f').onclick = () => prepare('F');
 frame.onload = () => {
   const script = frame.contentDocument.createElement('script'); script.type = 'module';
   script.textContent = 'import { game } from "../src/main.js"; parent.startReturnPreview(game);';

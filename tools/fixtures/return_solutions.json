@@ -1,4 +1,12 @@
 {
+  "orders": [
+    "ABCDEFGHI",
+    "ABCDEGFHI",
+    "ABDCEFGHI",
+    "ABDCEGFHI",
+    "ADBCEFGHI",
+    "ADBCEGFHI"
+  ],
   "placements": {
     "A.bridge": {
       "originRoom": "A",
@@ -9,17 +17,17 @@
       "frame": {
         "x": 60,
         "y": 380,
-        "width": 200,
-        "height": 60
+        "width": 120,
+        "height": 40
       },
       "target": "A.bridge",
       "placeFrom": {
         "x": 160,
-        "y": 478
+        "y": 420
       },
       "point": {
-        "x": 160.0,
-        "y": 340.0
+        "x": 120.0,
+        "y": 280.0
       },
       "quarterTurns": 0
     },
@@ -32,30 +40,30 @@
       "frame": {
         "x": 810,
         "y": 380,
-        "width": 200,
-        "height": 60
+        "width": 160,
+        "height": 40
       },
       "target": "B.bridge",
       "placeFrom": {
         "x": 910,
-        "y": 478
+        "y": 420
       },
       "point": {
-        "x": 910.0,
-        "y": 340.0
+        "x": 990.0,
+        "y": 320.0
       },
-      "quarterTurns": 0
+      "quarterTurns": 1
     },
     "C.bridge": {
       "originRoom": "B",
       "fromPoint": {
         "x": 910,
-        "y": 280
+        "y": 420
       },
       "frame": {
         "x": 810,
-        "y": 240,
-        "width": 200,
+        "y": 380,
+        "width": 160,
         "height": 40
       },
       "target": "C.bridge",
@@ -64,7 +72,7 @@
         "y": 478
       },
       "point": {
-        "x": 410.0,
+        "x": 390.0,
         "y": 330.0
       },
       "quarterTurns": 0
@@ -78,16 +86,16 @@
       "frame": {
         "x": 1060,
         "y": 410,
-        "width": 200,
+        "width": 160,
         "height": 40
       },
       "target": "D.bridge-1",
       "placeFrom": {
         "x": 1160,
-        "y": 478
+        "y": 430
       },
       "point": {
-        "x": 1160.0,
+        "x": 1140.0,
         "y": 370.0
       },
       "quarterTurns": 0
@@ -96,24 +104,24 @@
       "originRoom": "D",
       "fromPoint": {
         "x": 1160,
-        "y": 320
+        "y": 310
       },
       "frame": {
         "x": 1060,
-        "y": 300,
-        "width": 200,
+        "y": 290,
+        "width": 160,
         "height": 40
       },
       "target": "D.bridge-2",
       "placeFrom": {
         "x": 1160,
-        "y": 478
+        "y": 310
       },
       "point": {
-        "x": 1160.0,
-        "y": 270.0
+        "x": 1240.0,
+        "y": 320.0
       },
-      "quarterTurns": 0
+      "quarterTurns": 1
     },
     "E.target-C": {
       "originRoom": "C",
@@ -122,9 +130,9 @@
         "y": 260
       },
       "frame": {
-        "x": 310,
-        "y": 200,
-        "width": 200,
+        "x": 350,
+        "y": 190,
+        "width": 60,
         "height": 40
       },
       "target": "E.target-C",
@@ -133,8 +141,8 @@
         "y": 478
       },
       "point": {
-        "x": 660.0,
-        "y": 330.0
+        "x": 710.0,
+        "y": 320.0
       },
       "quarterTurns": 0
     },
@@ -142,12 +150,12 @@
       "originRoom": "D",
       "fromPoint": {
         "x": 1160,
-        "y": 210
+        "y": 220
       },
       "frame": {
-        "x": 1060,
-        "y": 170,
-        "width": 200,
+        "x": 1160,
+        "y": 180,
+        "width": 60,
         "height": 40
       },
       "target": "E.target-D",
@@ -156,12 +164,12 @@
         "y": 478
       },
       "point": {
-        "x": 660.0,
-        "y": 250.0
+        "x": 610.0,
+        "y": 320.0
       },
       "quarterTurns": 0
     },
-    "F.turn": {
+    "F.turn-cw": {
       "originRoom": "F",
       "fromPoint": {
         "x": 280,
@@ -170,19 +178,42 @@
       "frame": {
         "x": 200,
         "y": 980,
-        "width": 200,
+        "width": 160,
         "height": 40
       },
-      "target": "F.turn",
+      "target": "F.turn-cw",
       "placeFrom": {
-        "x": 330,
-        "y": 1100
-      },
-      "point": {
-        "x": 430,
+        "x": 340,
         "y": 1140
       },
+      "point": {
+        "x": 412.0,
+        "y": 1240.0
+      },
       "quarterTurns": 1
+    },
+    "F.turn-ccw": {
+      "originRoom": "F",
+      "fromPoint": {
+        "x": 280,
+        "y": 1080
+      },
+      "frame": {
+        "x": 200,
+        "y": 1060,
+        "width": 160,
+        "height": 40
+      },
+      "target": "F.turn-ccw",
+      "placeFrom": {
+        "x": 340,
+        "y": 1140
+      },
+      "point": {
+        "x": 476.0,
+        "y": 1240.0
+      },
+      "quarterTurns": 3
     },
     "G.pair": {
       "originRoom": "G",
@@ -202,8 +233,8 @@
         "y": 1140
       },
       "point": {
-        "x": 1080,
-        "y": 1040
+        "x": 1080.0,
+        "y": 1040.0
       },
       "quarterTurns": 0
     },
@@ -225,41 +256,56 @@
         "y": 1200
       },
       "point": {
-        "x": 710,
-        "y": 1080
+        "x": 710.0,
+        "y": 1080.0
       },
       "quarterTurns": 1
+    },
+    "I.seed": {
+      "originRoom": "H",
+      "fromPoint": {
+        "x": 790,
+        "y": 1280
+      },
+      "frame": {
+        "x": 810,
+        "y": 1280,
+        "width": 40,
+        "height": 40
+      },
+      "target": "I.seed",
+      "placeFrom": {
+        "x": 160,
+        "y": 478
+      },
+      "point": {
+        "x": 220.0,
+        "y": 430.0
+      },
+      "quarterTurns": 0
     },
     "I.restore": {
       "originRoom": "A",
       "fromPoint": {
         "x": 160,
-        "y": 260
+        "y": 420
       },
       "frame": {
-        "x": 76,
-        "y": 172,
-        "width": 152,
-        "height": 88
+        "x": 48,
+        "y": 288,
+        "width": 184,
+        "height": 144
       },
       "target": "I.restore",
       "placeFrom": {
         "x": 160,
-        "y": 260
+        "y": 420
       },
       "point": {
-        "x": 160,
-        "y": 234
+        "x": 120.0,
+        "y": 250.0
       },
       "quarterTurns": 1
     }
-  },
-  "orders": [
-    "ABCDEFGHI",
-    "ABCDEGFHI",
-    "ABDCEFGHI",
-    "ABDCEGFHI",
-    "ADBCEFGHI",
-    "ADBCEGFHI"
-  ]
+  }
 }

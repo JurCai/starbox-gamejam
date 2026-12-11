@@ -50,6 +50,7 @@ export const PhotoActions = {
     this.log(this.level.legacy ? 'bridge-placed' : 'target-placed', { node: this.targetById.get(result.target.id).node,
       target: result.target.id, targetId: result.target.id, room: result.target.room, originRoom, sourcePattern: result.pattern });
     this.saveCheckpoint();
+    this.triggerBeats('placement', result.target.room);
     return true;
   },
   rotatePhoto() {

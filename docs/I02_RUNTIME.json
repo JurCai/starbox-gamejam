@@ -1,0 +1,24 @@
+{
+  "levelId": "return",
+  "contentVersion": 2,
+  "checkedAt": "2026-12-11T16:14:12.451Z",
+  "environment": "Windows 10 / Chromium 158 / Phaser WebGL renderer=2",
+  "firstFrameMs": 551,
+  "fps": 164.3,
+  "p95FrameMs": 6.9,
+  "textures": {
+    "baseline": 9, "peak": 10, "final": 9,
+    "categories": [
+      {"name":"single","rounds":20,"everyRoundEnd":9,"afterRestart":9},
+      {"name":"rotation","rounds":20,"everyRoundEnd":9,"afterRestart":9},
+      {"name":"pair","rounds":20,"everyRoundEnd":9,"afterRestart":9},
+      {"name":"rotation270","rounds":20,"everyRoundEnd":9,"afterRestart":9},
+      {"name":"seed","rounds":20,"everyRoundEnd":9,"afterRestart":9},
+      {"name":"return","rounds":20,"everyRoundEnd":9,"afterRestart":9}
+    ]
+  },
+  "engineTransferSize": 0,
+  "gameCapturedErrors": [],
+  "browserOuterError": "MutationObserver.observe parameter not Node, no game source stack",
+  "limits": ["Cached engine; not cold-start certification", "GPU model unrecorded", "Prepared lifecycle scenarios are not complete keyboard traversal", "Actual full routes separately verified by BFS and real movePlayer"]
+}

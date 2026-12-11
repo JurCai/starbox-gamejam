@@ -42,15 +42,16 @@ window.startRuntimeChecks = async game => {
       scene.activatedOrder = [];
       for (const node of scene.nodes) node.active = false;
       scene.completed = false; scene.completedAt = null;
-      if (targetId === 'I.restore') {
+      if (targetId === 'I.restore' || targetId === 'I.seed') {
         scene.activatedOrder = Array.from('ABCDEFGH');
         for (const id of scene.activatedOrder) scene.nodeById.get(id).active = true;
-        scene.placedTargets = new Set(scene.level.targets.filter(t => t.id !== targetId).map(t => t.id));
+        scene.placedTargets = new Set(scene.level.targets.filter(t => t.id !== 'I.restore' && (targetId !== 'I.seed' || t.id !== 'I.seed')).map(t => t.id));
       }
+      if (targetId === 'F.turn-ccw') scene.placedTargets.add('F.turn-cw');
       scene.syncWalls();
     };
-    const scenarios = [['single', 'A.bridge'], ['rotation', 'F.turn'], ['pair', 'G.pair']];
-    if (runtimeLevel === 'return') scenarios.push(['return', 'I.restore']);
+    const scenarios = [['single', 'A.bridge'], ['rotation', runtimeLevel === 'return' ? 'B.bridge' : 'F.turn'], ['pair', 'G.pair']];
+    if (runtimeLevel === 'return') scenarios.push(['rotation270', 'F.turn-ccw'], ['seed', 'I.seed'], ['return', 'I.restore']);
     for (const [name, targetId] of scenarios) {
       const solution = solutions.placements[targetId];
       const afterRounds = [];
@@ -78,8 +79,8 @@ window.startRuntimeChecks = async game => {
         scene.player.setPosition(solution.placeFrom.x, solution.placeFrom.y);
         check('placement ' + name, scene.placePhoto(solution.point));
         await nextFrame(game);
-        const room = scene.level.rooms.find(r => r.id === solution.originRoom);
-        const repairedStory = name === 'return' ? room.phases[0].storyRepaired : room.storyRepaired;
+        const room = scene.level.rooms.find(r => r.id === scene.geometry.roomAt(scene.player)?.id);
+        const repairedStory = name === 'return' ? room.phases[1].storyRepaired : name === 'seed' ? room.phases[1].story.join(' ') : room.storyRepaired;
         check('repaired story visible with placement feedback', scene.roomStory === repairedStory &&
           frame.contentDocument.getElementById('room-story').textContent === repairedStory);
         check('placement disposal', textureCount() === baseline);
