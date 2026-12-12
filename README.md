@@ -1,6 +1,6 @@
 # 错位 · 星匣 GameJam
 
-这是星匣 GameJam 的 2D 俯视角探索解谜项目。默认入口 `index.html` 启动两层八房连续世界，支持跨房携带、旋转与双片段重组。旧五房通过 `?level=main` 保留；Phase 0 场景仍可从页面顶部进入。项目使用程序化几何，没有外部美术或音频素材。
+这是星匣 GameJam 的 2D 俯视角探索解谜项目。默认入口 `index.html` 启动 I02 完整版：两层 8 个实体房间、9 个激活阶段、13 次放置，支持跨房携带、旋转、双片段重组与返回起点终局。旧八房通过 `?level=expansion`、旧五房通过 `?level=main` 保留；Phase 0 场景仍可从页面顶部进入。项目使用程序化几何，没有外部美术或音频素材。
 
 ## 运行
 
@@ -20,36 +20,26 @@ Phaser 引擎单独冒烟页保留在 `tools/engine_smoke.html`。自动化逻�
 
 注意：不要直接双击 HTML 文件，浏览器会拦截 `file://` 下的 ES modules。GitHub Pages 和本地 HTTP 服务器均可正常加载。
 
-## 八房主项目
+## I02 完整主项目
 
-八房内容：8 房 / 10 次有效放置 / 6 条合法顺序，H 为终局。项目所有者已确认将当前八房版作为主项目发布；以 master 的 Pages 部署成功和公网内容核验为准。I 房暂缓，等待修订 TASK_I01，不包含在本次发布中。
+I02 内容：8 个实体房间 / 9 个激活阶段 / 13 次有效放置 / 6 条合法顺序。I 是 H 完成后变化的 A 房；H 后拍摄种子并带回 A 交付，再用开局 A.source 和新轮廓一起取景、旋转 90°，最后在原锚点按 E 通关。复制规则不变，指引动画待美术阶段补齐。
 
-启动服务器后，打开 [八房主入口](http://localhost:8000/index.html)。`?level=expansion` 同样进入八房，`?level=main` 回归旧五房，空查询或未知值均安全回退八房白名单入口。公网 Pages 随 master 发布。
+启动服务器后，打开 [I02 主入口](http://localhost:8000/index.html)。`?level=return` 同样进入 I02，`?level=expansion` 回归旧八房，`?level=main` 回归旧五房；空查询或未知值均安全回退 I02 白名单入口。公网 Pages 随 master 发布。
 
-支持跨房携带、条件显影、Q 每次顺时针旋转 90°、最多两片成组取景。F 房出现旋转提示，G 房通过图案探索双片，H 组合应用。失败保留照片，R 仅清当前房间谜题，锚点锁存。
+B 教旋转，C 复用 B 原源，D 组合显影与方向，E 可逐分支交付，F 区分 90°/270°，G 探索双片段关系，H 组合应用。失败保留照片，R 仅清当前房间谜题，锚点锁存。
 
-扩展存档使用 starbox-save:v2:expansion，核对关卡/结构/内容版本；与旧 starbox-world-save 隔离。手持照片不保存。不兼容或非法存档在首次覆盖前备份至原键的 :preserved:<时间戳> 键；存储不可写时游戏仍可运行。新历史为 starbox-playtest-history:v2。
+I02 存档使用 starbox-save:v2:return，内容版本 2；旧八房使用 starbox-save:v2:expansion，旧五房使用 starbox-world-save，三者隔离。手持照片不保存。不兼容或非法存档在首次覆盖前备份至原键的 :preserved:<时间戳> 键；存储不可写时游戏仍可运行。
 
-新增命令：python tools/validate_level.py 与 python tools/validation_checks.py。
+关卡命令：python tools/validate_level.py 与 python tools/validation_checks.py。
 
-[逻辑验收页](http://localhost:8000/tools/logic_checks.html) 共 157 项，新增 G 房留边取景与八房叙事专项，含旧五房回归、照片规则、六条 BFS+真实移动路径、版本与结构检查。Python 另有 20 项坏数据/报告检查。真实引擎页对单片段、旋转、双片段各跑 20 轮，本次三类均回到 9 条纹理基线（峰值10；当前无外部美术纹理）。冷缓存、指定核显设备和新玩家验收待测。最新修复与边界见 [DIRECTION_C_ACCEPTANCE](docs/DIRECTION_C_ACCEPTANCE.md)，历史工程报告见 [EXPANSION_REPORT](docs/EXPANSION_REPORT.md)，阶段判定见 [EXPANSION_ACCEPTANCE](docs/EXPANSION_ACCEPTANCE.md)。
+[逻辑验收页](http://localhost:8000/tools/logic_checks.html) 共 244 项，包含旧五房与八房回归、照片规则、I02 六条 BFS+真实移动路径、逐锚点读档、种子与最终图案、版本和结构检查。Python 另有 21 项坏数据/报告检查。真实引擎页对单片、旋转、双片、270°、种子和最终组合各跑 20 轮，共 120 轮；纹理基线 9、峰值 10、最终 9。新玩家、完整人手 A–I 和指定核显验收待测。实施证据见 [I02_REPORT](docs/I02_REPORT.md)，发布前独立验收见 [I02_ACCEPTANCE](docs/I02_ACCEPTANCE.md)。
 
-房间叙事显示在画布下方独立区域，与操作反馈同时保留；修复、激活后直接更新。G 房诱饵与正确双片间保留24px间隙，正确框选外留12px仍可拍摄，错误组合仍会拒绝放置。
+房间叙事显示在画布下方独立区域，与操作反馈同时保留；修复、激活后直接更新。G 房诱饵与正确双片间保留 24px 间隙，正确框选外留 12px 仍可拍摄，错误组合仍会拒绝放置。
 
 ## 正式世界操作
 
-### TASK_I02 修缮开发候选
-
-I 是 H 完成后变化的 A 房，8个实体房间、9个激活阶段、13次放置。B 教旋转，C 复用 B 原源，D 组合显影与方向，E 可逐分支交付，F 区分90°/270°。H 后拍摄新种子、带回 A 交付，再用开局 A.source 和新轮廓一起取景、旋转90°复原。原锚点按 E 才真正通关。复制规则不变，指引动画待美术阶段补齐。
-
-项目目录运行 python -m http.server 8014 --bind 127.0.0.1，打开[完整 I02 候选](http://127.0.0.1:8014/index.html?level=return)；想直接检验 B/F/种子/终局可用[隔离试玩](http://127.0.0.1:8014/tools/return_preview.html)。后者为测试工具，预设状态，不代表完整通关；请勿与同源游戏同时打开。
-
-候选数据为 levels/return.json，存档独立使用 starbox-save:v2:return，内容版本2；I01存档保留备份后重新开始，不串入新谜题。默认入口和公网保持八房。当前实施裁决、实测和遗留见 [I02_REPORT](docs/I02_REPORT.md)，I01历史记录见 [I_RETURN_REPORT](docs/I_RETURN_REPORT.md)。
-
-当前综合浏览器自检244项通过（含原八房157项回归）；Python检查21项；I02真实引擎六类各20轮、共120轮纹理生命周期通过。冷缓存、指定核显、完整人手通关和新玩家验收仍待测。
-
 - WASD / 方向键移动，靠近图形锚点按 E 激活。
-- 按 F 取景，拖拽框住完整青绿色片段，松手后移动半透明照片并点击裂隙放置。A、B 各修复一处，D 需要连续修复两处。
+- 按 F 取景，拖拽框住完整青绿色片段，松手后移动半透明照片并点击裂隙放置；完整版共 13 处目标，逐房要求由刻印、轮廓和叙事提示。
 - 门上不同形状与颜色的刻印对应依赖，暗点表示尚未满足的条件。
 - R 重置当前房间的照片谜题，已激活锚点保留。顶部“新游戏”清空进度，“继续世界”读取最近检查点。
 - Tab 显示或隐藏 FPS 调试信息。点击“导出试玩记录”下载 JSON，再交给 `tools/playtest_report.py` 汇总核心指标。
@@ -107,7 +97,7 @@ python tools/playtest_report.py starbox-playtest.json
 
 Phase 2 自动回归为 49 项场景逻辑 + 1 项入口 HTTP 检查，共 50 项。首次碰壁 `firstImpactMs` 取首次撞锁门或取景被拒的游戏内累计毫秒，`firstImpactKind` 标识来源；从未触发时为 null。旧日志仍可汇总。
 
-真实引擎验收页：`http://localhost:8000/tools/runtime_checks.html`。先关闭其他同源游戏标签页，以免它们同时写检查点；保持测试页前台。它会临时保存并恢复本机进度，检查单片段、旋转、双片段各 20 轮取景/替换/取消/放置/重置及场景重启后的 Phaser 纹理计数，随后采样 600 帧，显示 JSON 结果。桩对象检查不能代替这项 GPU/引擎检查。
+真实引擎验收页：`http://localhost:8000/tools/runtime_checks.html?level=return`。先关闭其他同源游戏标签页，以免它们同时写检查点；保持测试页前台。它会临时保存并恢复本机进度，检查单片、旋转、双片、270°、种子和最终组合各 20 轮取景/替换/取消/放置/重置及场景重启后的 Phaser 纹理计数，随后采样 600 帧，显示 JSON 结果。桩对象检查不能代替这项 GPU/引擎检查。
 
 冷缓存首屏须在浏览器开发工具 Network 中禁用缓存后刷新实际游戏入口，本地和 Pages 各测一次。页面首个 World 渲染帧记录为 `performance.getEntriesByName('starbox-cold-start')[0].duration`（毫秒，包含引擎、模块、关卡加载）。首屏目标 ≤5000 ms；FPS 目标为核显设备稳定 60，需记录设备与浏览器。
 

@@ -15,7 +15,7 @@ export function runPhotoChecks() {
     targets: [{ id: 'bridge', room: 'destination', rect: { x: 200, y: 150, width: 60, height: 30 }, accepts: [{ pattern: 'echo', quarterTurns: 0 }] }] };
   const state = new WorldState(level), controller = new PhotoController(level, state);
   const frame = { x: 0, y: 0, width: 60, height: 30 };
-  check('默认八房、白名单拒绝任意路径并保留五房入口', selectedLevel() === 'expansion' && selectedLevel('?level=../../evil') === 'expansion' && selectedLevel('?level=expansion') === 'expansion' && selectedLevel('?level=main') === 'main');
+  check('默认 I02、白名单拒绝任意路径并保留旧版入口', selectedLevel() === 'return' && selectedLevel('?level=../../evil') === 'return' && selectedLevel('?level=return') === 'return' && selectedLevel('?level=expansion') === 'expansion' && selectedLevel('?level=main') === 'main');
   check('未显影源不可捕获', !capture(frame, 'origin', level.sources, state).ok);
   state.activate('start');
   check('锚点条件显影允许捕获', capture(frame, 'origin', level.sources, state).ok);

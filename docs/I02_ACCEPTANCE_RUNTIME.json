@@ -1,0 +1,24 @@
+{
+  "levelId": "return",
+  "contentVersion": 2,
+  "checkedAt": "2026-12-12T03:45:52.311Z",
+  "environment": "Windows 10 / Headless Chrome 158 / Phaser WebGL renderer=2 / SwiftShader",
+  "firstFrameMs": 1735,
+  "engineTransferSize": 1376276,
+  "fps": 12.5,
+  "p95FrameMs": 88.8,
+  "textures": {
+    "baseline": 9,
+    "peak": 10,
+    "final": 9,
+    "categories": ["single", "rotation", "pair", "rotation270", "seed", "return"],
+    "roundsPerCategory": 20,
+    "everyRoundAndRestartReturnedToBaseline": true
+  },
+  "gameCapturedErrors": [],
+  "limits": [
+    "SwiftShader headless performance is not integrated-GPU certification",
+    "Prepared lifecycle scenarios are not a full manual A-I playthrough",
+    "New-player comprehension and pacing are not measured by this check"
+  ]
+}

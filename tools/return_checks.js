@@ -19,7 +19,7 @@ export function runReturnChecks(level, solutions, stable) {
     return { loaded, memory, storage };
   };
   check('I02 八房九阶段十三次放置结构有效', validateLevel(level) && level.rooms.length === 8 && level.nodes.length === 9 && level.targets.length === 13);
-  check('独立候选入口且默认仍为线上八房', selectedLevel('?level=return') === 'return' && selectedLevel() === 'expansion');
+  check('I02 默认入口且保留八房回退', selectedLevel('?level=return') === 'return' && selectedLevel() === 'return' && selectedLevel('?level=expansion') === 'expansion');
   check('I 复用 A 原锚点而非重叠房间或门', scene.nodeById.get('I').roomId === 'A' &&
     JSON.stringify(scene.nodeById.get('I').anchor) === JSON.stringify(scene.nodeById.get('A').anchor) && !level.rooms.some(r => r.id === 'I'));
   check('开局种子和最终轮廓均隐藏', !scene.state.visible(source('H.seed')) && !scene.state.visible(source('I.first')) && !scene.state.visible(target('I.seed')) && !scene.state.visible(target('I.restore')));
